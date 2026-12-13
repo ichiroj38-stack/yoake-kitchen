@@ -73,6 +73,34 @@ export function KitchenView() {
 
       {tab === 'plan' && (
         <div className="space-y-2">
+          {locked && byRecipe.length > 0 && (
+            <div className="rise rounded-2xl border-2 border-ink bg-white p-3">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-bold">Printed at 22:00</p>
+                <span className="rounded-full bg-[#06c167] px-2 py-0.5 text-[11px] font-semibold text-white">✓ Payments captured</span>
+              </div>
+              <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Prep sheet · total ingredients</p>
+              <p className="mt-0.5 text-[13px] leading-snug">
+                {[...new Set(pickRows.map((row) => row.group))]
+                  .map((group) => `${GROUP_TITLE[group]} ${formatKg(pickRows.filter((row) => row.group === group).reduce((sum, row) => sum + row.grams, 0) / 1000)} kg`)
+                  .join(' · ')}
+              </p>
+              <p className="mt-3 text-[11px] font-semibold uppercase tracking-wide text-muted">Labels · one per box</p>
+              <div className="mt-1 grid grid-cols-2 gap-2">
+                {active.map((order) => {
+                  const recipe = recipeById(order.recipeId)
+                  return (
+                    <div key={order.id} className="rounded-lg border border-dashed border-ink/40 p-2 text-[11px] leading-snug">
+                      <p className="font-bold">{recipe?.shortName} × {order.meals}</p>
+                      <p className="truncate">{BUYERS.find((b) => b.id === order.buyerId)?.shortName}</p>
+                      <p className="font-semibold text-persimmon">Allergens: {recipe?.allergens.length ? recipe.allergens.join(', ') : 'none'}</p>
+                      <p className="text-muted">Eat by 14 Dec 12:00 · keep ≤10°C</p>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
           <ProductionPlan now={now} locked={locked} totalMeals={totalMeals} batches={byRecipe.map((row) => ({ name: row.recipe.shortName, meals: row.meals }))} />
           {byRecipe.length > 0 && <p className="pt-2 text-sm font-bold">Orders by dish</p>}
           {byRecipe.length === 0 && <p className="text-sm text-muted">No orders yet. They appear here the moment a buyer checks out.</p>}

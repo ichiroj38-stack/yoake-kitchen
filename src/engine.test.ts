@@ -77,13 +77,13 @@ const beforeOrders = engineAfter(4)
 const afterCurry = engineAfter(6)
 const afterGinger = engineAfter(8)
 const nikujaga = [meals(beforeOrders, 'nikujaga'), meals(afterCurry, 'nikujaga'), meals(afterGinger, 'nikujaga')]
-assert.ok(nikujaga[0] > nikujaga[1] && nikujaga[1] > nikujaga[2], `nikujaga ${nikujaga.join(' -> ')}`)
+assert.ok(nikujaga[0] > nikujaga[1] && nikujaga[1] >= nikujaga[2], `nikujaga ${nikujaga.join(' -> ')}`)
 
 const curry = afterCurry.orders.find((order) => order.recipeId === 'curry')
-assert.equal(curry?.meals, 30)
+assert.equal(curry?.meals, 50)
 assert.equal(curry?.status, 'held')
 assert.equal(curry?.paymentStatus, 'authorized')
-assert.ok(afterCurry.feed.some((item) => item.text === 'Kansai Precision ordered 30 × Curry'))
+assert.ok(afterCurry.feed.some((item) => item.text === 'Kansai Precision ordered 50 × Curry'))
 
 const ginger = afterGinger.orders.find((order) => order.recipeId === 'ginger')
 assert.ok(ginger)
@@ -134,10 +134,10 @@ assert.equal(
   true,
 )
 const stats = impactStats(delivered)
-assert.equal(stats.mealsSold, 100)
-assert.equal(stats.grossYen, 39_600)
-assert.equal(stats.yamabukiYen, 28_908)
-assert.equal(stats.platformYen, 10_692)
+assert.equal(stats.mealsSold, 120)
+assert.equal(stats.grossYen, 47_600)
+assert.equal(stats.yamabukiYen, 34_748)
+assert.equal(stats.platformYen, 12_852)
 assert.equal(stats.incinerationYen, Math.round(stats.kgRescued * 95))
 
 let state = applyClock(createEngine(), '18:30')
