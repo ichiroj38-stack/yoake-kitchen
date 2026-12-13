@@ -25,7 +25,7 @@ The 22:00 cut-off: payments are captured and the kitchen gets its prep sheet and
 
 ## Demo flow
 
-Open https://yoake.hitotsunomichi.com/?host=1 on the presenter's laptop and press **Run demo**. It takes about 85 seconds; the phone being used lights up and a caption explains each step.
+Open https://yoake.hitotsunomichi.com/?host=1 on the presenter's laptop and press **Run demo**. It takes about 100 seconds; the phone being used lights up, a tap bubble shows what was pressed, and a caption explains each step. It walks through the real screens: the store's surplus list, its confirm sheet and the done sheet; the buyer's dish photo sheet, cart and order confirmation; the kitchen's orders, receiving and packing.
 
 1. 16:00 — Store view: stores log tonight's likely leftovers from a per-category list pre-filled from stock data. Only 73% (a forecast cap) is offered for sale, so we never oversell, and the buyer menu updates instantly.
 2. 18:30 — Buyer view: a factory orders 50 curries. Those ingredients are locked, every recipe sharing them drops, and dishes under 10 portions are hidden.

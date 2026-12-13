@@ -24,6 +24,15 @@ function missingFor(engine: EngineState, recipe: Recipe) {
     .filter((row) => row.short > 0)
 }
 
+function DishThumb({ id }: { id: string }) {
+  const photo = photoFor(id, 200)
+  return (
+    <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl" style={{ background: DISH_INFO[id]?.bg }}>
+      {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : <Icon name={DISH_INFO[id]?.icon} size={20} />}
+    </div>
+  )
+}
+
 function DishArt({ id, size = 'card', muted = false }: { id: string; size?: 'card' | 'hero'; muted?: boolean }) {
   const info = DISH_INFO[id]
   return (
@@ -53,6 +62,7 @@ export function BuyerView() {
       buyerPanel: demoStep.buyerPanel ?? 'menu',
       selectedBuyerId: demoStep.buyerId ?? state.selectedBuyerId,
       cart: demoStep.cart ?? [],
+      justPlaced: Boolean(demoStep.placed),
     }))
   }, [demoStep])
   const setBuyerPanel = useApp((state) => state.setBuyerPanel)
@@ -111,6 +121,11 @@ function Menu() {
   const engine = useApp((state) => state.engine)
   const [category, setCategory] = useState<MenuCategory>('all')
   const [openId, setOpenId] = useState<string | null>(null)
+  const demoStep = useDemoStep()
+  // In the demo video, open the dish the buyer tapped.
+  useEffect(() => {
+    if (embedded && demoStep?.role === 'buyer') setOpenId(demoStep.buyerDish ?? null)
+  }, [demoStep])
   const cart = useApp((state) => state.cart)
   const cartMeals = cart.reduce((sum, line) => sum + line.meals, 0)
   const cartYen = cart.reduce((sum, line) => sum + (recipeById(line.recipeId)?.priceYen ?? 0) * line.meals, 0)
@@ -225,12 +240,19 @@ function Menu() {
         </button>
       )}
 
-      {openId && <DishSheet id={openId} onClose={() => setOpenId(null)} />}
+      {openId && (
+        <DishSheet
+          key={openId}
+          id={openId}
+          initialMeals={demoStep?.buyerDish === openId ? demoStep.dishMeals : undefined}
+          onClose={() => setOpenId(null)}
+        />
+      )}
     </div>
   )
 }
 
-function DishSheet({ id, onClose }: { id: string; onClose: () => void }) {
+function DishSheet({ id, initialMeals, onClose }: { id: string; initialMeals?: number; onClose: () => void }) {
   const engine = useApp((state) => state.engine)
   const addToCart = useApp((state) => state.addToCart)
   const formError = useApp((state) => state.formError)
@@ -238,7 +260,7 @@ function DishSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const cart = useApp((state) => state.cart)
   const inCart = cart.find((line) => line.recipeId === id)?.meals ?? 0
   const shown = Math.max(0, shownMeals(rawMealsWithCart(engine, id, cart)) - inCart)
-  const [meals, setMeals] = useState(10)
+  const [meals, setMeals] = useState(initialMeals ?? 10)
   const open = canOrder(engine)
   if (!recipe) return null
   const max = Math.max(10, shown)
@@ -366,9 +388,7 @@ function Cart() {
             if (!recipe) return null
             return (
               <li key={line.recipeId} className="flex items-center gap-3 py-2">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-2xl" style={{ background: DISH_INFO[recipe.id]?.bg }}>
-                  <Icon name={DISH_INFO[recipe.id]?.icon} size={20} />
-                </div>
+                <DishThumb id={recipe.id} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{recipe.name}</p>
                   <p className="text-xs text-muted">{formatYen(recipe.priceYen * line.meals)}</p>
@@ -415,7 +435,7 @@ function Cart() {
         </p>
       </div>
       {formError && <p className="text-sm font-semibold text-persimmon">{formError}</p>}
-      <button type="submit" disabled={demoRunning} className="min-h-12 w-full rounded-full bg-ink font-semibold text-white disabled:opacity-40">
+      <button type="submit" disabled={demoRunning} className="min-h-12 w-full rounded-full bg-ink font-semibold text-white">
         Place order · {formatYen(subtotal + deliveryFee)}
       </button>
       <p className="text-center text-[11px] text-muted">If a store comes in short at closing, we release the hold and you pay nothing.</p>
@@ -428,8 +448,33 @@ function Orders() {
   const allOrders = useApp((state) => state.engine.orders)
   const orders = allOrders.filter((order) => order.buyerId === buyerId)
   const steps = ['held', 'confirmed', 'cooked', 'delivered']
+  const justPlaced = useApp((state) => state.justPlaced)
+  const latest = orders[orders.length - 1]
+  const latestRecipe = latest ? recipeById(latest.recipeId) : undefined
+  const buyer = BUYERS.find((row) => row.id === buyerId)
   return (
     <div className="space-y-3">
+      {justPlaced && latest && latestRecipe && (
+        <section className="rise overflow-hidden rounded-3xl bg-white shadow-lg ring-1 ring-line" data-testid="order-placed">
+          <div className="relative">
+            <DishArt id={latest.recipeId} size="hero" />
+            <span className="absolute left-3 top-3 rounded-full bg-[#06c167] px-3 py-1 text-sm font-bold text-white">✓ Order placed</span>
+          </div>
+          <div className="p-4">
+            <p className="text-lg font-bold">
+              {latest.meals} × {latestRecipe.name}
+            </p>
+            <p className="text-sm">{formatYen(latestRecipe.priceYen * latest.meals)}</p>
+            <ul className="mt-3 space-y-1.5 text-sm">
+              <li>💳 {latest.payment === 'invoice' ? 'Invoice at month end' : 'Card held now'} · charged at 22:00 only if we can cook it</li>
+              <li>🌙 Cooked tonight from surplus at nearby stores</li>
+              <li>
+                🚚 {latest.fulfilment === 'pickup' ? 'Pickup at the hub kitchen' : `Delivered 05:30–07:30 to ${buyer?.dropAddress ?? 'your site'}`}
+              </li>
+            </ul>
+          </div>
+        </section>
+      )}
       {orders.length === 0 && <p className="py-10 text-center text-sm text-muted">No orders yet.</p>}
       {orders.some((order) => order.status === 'held') && (
         <p className="rounded-2xl bg-cream px-3 py-2.5 text-xs leading-relaxed">
@@ -443,9 +488,7 @@ function Orders() {
         return (
           <article key={order.id} className="rounded-2xl border border-line bg-white p-3">
             <div className="flex items-center gap-3">
-              <div className="grid h-12 w-12 place-items-center rounded-xl text-2xl" style={{ background: DISH_INFO[order.recipeId]?.bg }}>
-                <Icon name={DISH_INFO[order.recipeId]?.icon} size={20} />
-              </div>
+              <DishThumb id={order.recipeId} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{recipe?.name}</p>
                 <p className="text-xs text-muted">

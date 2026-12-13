@@ -58,6 +58,14 @@ export function AppShell({
   const step = useDemoStep()
   const demoIndex = useApp((state) => state.demoIndex)
   const tap = embedded && step && step.role === role ? step.action : undefined
+  // In the demo video, each new step starts at the top of the screen and can glide down to show the rest.
+  useEffect(() => {
+    if (!embedded || !step || step.role !== role) return
+    window.scrollTo({ top: 0 })
+    if (step.scroll !== 'bottom') return
+    const id = window.setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 1400)
+    return () => window.clearTimeout(id)
+  }, [step, role])
   // Opened on its own (not inside the presenter page), a store or kitchen app keeps the night moving.
   useEffect(() => {
     if (!embedded && !isJudge) driveClock()

@@ -36,6 +36,8 @@ interface Data {
   payment: 'card' | 'invoice'
   live: 'connecting' | 'live' | 'local'
   syncNote: string | null
+  /** The buyer just placed an order: show the confirmation on the Orders tab. */
+  justPlaced: boolean
 }
 
 interface Actions {
@@ -94,6 +96,7 @@ function blank(demoRunId: number): Data {
     payment: 'card',
     live: 'connecting',
     syncNote: null,
+    justPlaced: false,
   }
 }
 
@@ -287,8 +290,8 @@ export const useApp = create<AppState>()(
         set({ demoCaption: null })
       },
       setSelectedStore: (storeId) => set({ selectedStoreId: storeId }),
-      setSelectedBuyer: (buyerId) => set({ selectedBuyerId: buyerId, cart: [], buyerPanel: 'menu', formError: null }),
-      setBuyerPanel: (panel) => set({ buyerPanel: panel, formError: null }),
+      setSelectedBuyer: (buyerId) => set({ selectedBuyerId: buyerId, cart: [], buyerPanel: 'menu', formError: null, justPlaced: false }),
+      setBuyerPanel: (panel) => set({ buyerPanel: panel, formError: null, justPlaced: false }),
       setCheckout: (patch) => set(patch),
       markStop: (stopId, status) => {
         commit((engine) => ({ ok: true, state: { ...engine, driverLog: { ...(engine.driverLog ?? {}), [stopId]: status } } }))
@@ -340,7 +343,7 @@ export const useApp = create<AppState>()(
           set({ formError: error })
           return
         }
-        set({ cart: [], buyerPanel: 'orders', formError: null })
+        set({ cart: [], buyerPanel: 'orders', formError: null, justPlaced: true })
       },
       reset: () => {
         localEpoch += 1

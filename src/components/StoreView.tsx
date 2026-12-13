@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './Icon'
 import { photoFor } from '../photos'
 import {
@@ -107,15 +107,28 @@ export function StoreView() {
   const registerMany = useApp((state) => state.registerMany)
   const [tab, setTab] = useState<'add' | 'sent'>('add')
   const demoStep = useDemoStep()
-  useEffect(() => {
-    if (embedded && demoStep?.role === 'store') setTab(demoStep.storeTab ?? 'add')
-  }, [demoStep])
   const [category, setCategory] = useState<Category | 'all'>('all')
   const [open, setOpen] = useState<Group | null>(null)
   const [draft, setDraft] = useState<DraftLine[]>([])
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [reviewing, setReviewing] = useState(false)
   const [done, setDone] = useState<Handover | null>(null)
+  // In the demo video, show the same screens a store manager would tap through.
+  useEffect(() => {
+    if (!embedded || !demoStep) return
+    if (demoStep.role !== 'store') {
+      setReviewing(false)
+      setDone(null)
+      return
+    }
+    const scene = demoStep.storeScene ?? 'sent'
+    const id = demoStep.storeId ?? useApp.getState().selectedStoreId
+    if (demoStep.storeId) setSelectedStore(demoStep.storeId)
+    setTab(scene === 'sent' ? 'sent' : 'add')
+    if (demoStep.storeCategory) setCategory(demoStep.storeCategory)
+    setReviewing(scene === 'review')
+    setDone(scene === 'done' ? useApp.getState().engine.handovers?.[id] ?? null : null)
+  }, [demoStep, setSelectedStore])
 
   useEffect(() => {
     setDraft(fromStock(storeId))
@@ -317,7 +330,7 @@ export function StoreView() {
                   data-testid="send-surplus"
                   disabled={demoRunning || draft.length === 0}
                   onClick={() => setReviewing(true)}
-                  className="mt-2 min-h-12 w-full rounded-full bg-ink font-semibold text-white disabled:opacity-40"
+                  className={`mt-2 min-h-12 w-full rounded-full bg-ink font-semibold text-white ${demoRunning ? '' : 'disabled:opacity-40'}`}
                 >
                   Next: handover
                 </button>
@@ -653,6 +666,14 @@ function ConfirmSheet({
   const [slot, setSlot] = useState(existing?.slot ?? HANDOVER_SLOTS[0])
   const [staff, setStaff] = useState(existing?.staff ?? 'Night manager')
   const [error, setError] = useState<string | null>(null)
+  const sheet = useRef<HTMLDivElement>(null)
+  const demoRunning = useApp((state) => state.demoRunning)
+  // In the demo video, glide down to the confirm button so every section is seen.
+  useEffect(() => {
+    if (!embedded || !demoRunning) return
+    const id = window.setTimeout(() => sheet.current?.scrollTo({ top: sheet.current.scrollHeight, behavior: 'smooth' }), 1800)
+    return () => window.clearTimeout(id)
+  }, [demoRunning])
   const kg = draft.reduce((sum, line) => sum + line.kg, 0)
   const chilledKg = draft.filter((line) => CHILLED_GROUPS.includes(line.group)).reduce((sum, line) => sum + line.kg, 0)
   const chilled = Math.ceil(chilledKg / KG_PER_CRATE)
@@ -662,6 +683,7 @@ function ConfirmSheet({
   return (
     <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={onClose}>
       <div
+        ref={sheet}
         className="rise mx-auto max-h-[92dvh] w-full max-w-[440px] overflow-y-auto rounded-t-3xl bg-white p-4"
         onClick={(event) => event.stopPropagation()}
       >

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { HISTORY_RATIOS, templateEntries } from './data'
-import { DEMO, demoDurationMs, engineAfter } from './demo'
+import { DEMO, demoDurationMs, engineAfter, engineAt } from './demo'
 import {
   applyClock,
   cardStatus,
@@ -40,7 +40,7 @@ for (const storeId of ['a', 'b', 'c', 'd', 'hub']) {
 }
 
 const duration = demoDurationMs()
-assert.ok(duration >= 60_000 && duration <= 90_000, `demo is ${duration}ms`)
+assert.ok(duration >= 60_000 && duration <= 120_000, `demo is ${duration}ms`)
 
 const story = DEMO.map((step) => step.caption).join('\n')
 for (const phrase of ['Toyonaka store', '30', '40', 'Ginger pork', 'sells out', 'Amagasaki store', 'Takatsuki store', '22:00', '07:30']) {
@@ -60,22 +60,22 @@ const badDate = preRegister(createEngine(), {
 assert.equal(badDate.ok, false)
 if (!badDate.ok) assert.equal(badDate.error, 'Use-by date must be tomorrow or later')
 
-const afterA = engineAfter(0)
+const afterA = engineAt('store-a')
 assert.equal(afterA.lots.length, 10)
 assert.ok(meals(afterA, 'curry') >= 10)
 assert.equal(meals(afterA, 'risotto'), 0)
 assert.equal(cardStatus(afterA, 'risotto', 0), 'waiting')
 
-const afterC = engineAfter(3)
+const afterC = engineAt('store-c')
 assert.equal(meals(afterC, 'risotto'), 30)
 assert.match(afterC.banner ?? '', /New:/)
 assert.match(afterC.banner ?? '', /Tomato risotto/)
 assert.ok(meals(afterC, 'curry') >= 30)
 assert.ok(meals(afterC, 'ginger') >= 40)
 
-const beforeOrders = engineAfter(4)
-const afterCurry = engineAfter(6)
-const afterGinger = engineAfter(8)
+const beforeOrders = engineAt('before-orders')
+const afterCurry = engineAt('after-curry')
+const afterGinger = engineAt('after-ginger')
 const nikujaga = [meals(beforeOrders, 'nikujaga'), meals(afterCurry, 'nikujaga'), meals(afterGinger, 'nikujaga')]
 assert.ok(nikujaga[0] > nikujaga[1] && nikujaga[1] >= nikujaga[2], `nikujaga ${nikujaga.join(' -> ')}`)
 
@@ -91,18 +91,18 @@ assert.equal(ginger.meals, 40)
 assert.equal(grams(afterGinger, ginger, 'b', 'cabbage'), 1600)
 assert.ok(afterGinger.feed.some((item) => item.text === 'Baseball Club ordered 40 × Ginger pork'))
 
-const soldOut = engineAfter(9)
+const soldOut = engineAt('sold-out')
 const dorm = soldOut.orders.find((order) => order.buyerId === 'dorm')
 assert.equal(dorm?.meals, 30)
 assert.equal(meals(soldOut, 'risotto'), 0)
 assert.equal(cardStatus(soldOut, 'risotto', 0), 'soldout')
 
-const back = engineAfter(10)
+const back = engineAt('back')
 assert.ok(meals(back, 'risotto') >= 10)
 assert.match(back.banner ?? '', /Back:/)
 assert.match(back.banner ?? '', /Tomato risotto/)
 
-const closing = engineAfter(12)
+const closing = engineAt('closing')
 const gingerAfter = closing.orders.find((order) => order.recipeId === 'ginger')
 assert.ok(gingerAfter)
 assert.equal(gingerAfter.status, 'held')
@@ -119,7 +119,7 @@ const forecast = ratioSeries(closing, 'b', 'cabbage')
 assert.equal(Math.round(forecast.previousP10 * 100), 78)
 assert.equal(Math.round(forecast.p10 * 100), 72)
 
-const cutoff = engineAfter(13)
+const cutoff = engineAt('cutoff')
 assert.equal(cutoff.cutOffApplied, true)
 assert.equal(cutoff.orders.find((order) => order.recipeId === 'curry')?.status, 'confirmed')
 assert.equal(cutoff.orders.find((order) => order.recipeId === 'curry')?.paymentStatus, 'captured')
