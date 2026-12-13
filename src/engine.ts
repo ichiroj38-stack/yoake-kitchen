@@ -51,7 +51,8 @@ export function createEngine(): EngineState {
       })
     }
   }
-  return {
+  const state: EngineState = {
+    ticks: [],
     clock: '16:00',
     lots: [],
     orders: [],
@@ -68,6 +69,19 @@ export function createEngine(): EngineState {
     temps: null,
     seq: 1,
   }
+  snapshot(state, 'Market opens · waiting for stores')
+  return state
+}
+
+/** Record the orderable count of every dish and the free grams of every ingredient, like a price tick. */
+export function snapshot(state: EngineState, text: string) {
+  const meals: Record<string, number> = {}
+  for (const recipe of RECIPES) meals[recipe.id] = shownMeals(rawMeals(state, recipe.id))
+  const grams: Record<string, number> = {}
+  for (const group of Object.keys(GROUP_NOUN) as Group[]) grams[group] = Math.max(0, availableGrams(state, group))
+  if (!state.ticks) state.ticks = []
+  state.ticks.push({ id: state.ticks.length, clock: state.clock, text, meals, grams })
+  if (state.ticks.length > 80) state.ticks = state.ticks.slice(-80)
 }
 
 function nextId(state: EngineState, prefix: string) {
@@ -238,6 +252,8 @@ export function preRegisterMany(state: EngineState, entries: RegisterInput[]): R
       current.itemName = entry.itemName.trim()
       current.preKg = entry.preKg
       current.expiry = entry.expiry
+      current.sku = entry.sku
+      current.photo = entry.photo
     } else {
       next.lots.push({
         id: `lot-${entry.storeId}-${entry.group}`,
@@ -248,6 +264,8 @@ export function preRegisterMany(state: EngineState, entries: RegisterInput[]): R
         confirmedKg: null,
         expiry: entry.expiry,
         reservedG: 0,
+        sku: entry.sku,
+        photo: entry.photo,
       })
     }
     total += entry.preKg
@@ -265,6 +283,7 @@ export function preRegisterMany(state: EngineState, entries: RegisterInput[]): R
   next.banner = banner.banner
   next.highlightIds = banner.ids
   markOpen(next)
+  snapshot(next, `${label} +${formatKg(total)} kg registered`)
   return { ok: true, state: next }
 }
 
@@ -374,6 +393,7 @@ export function confirmLot(state: EngineState, lotId: string, confirmedKg: numbe
       : 'Forecast updated'
   resolveShortfall(next, lot)
   markOpen(next)
+  snapshot(next, `${storeById(lot.storeId)?.shortName ?? 'Store'} confirmed ${formatKg(lot.confirmedKg)} kg of ${GROUP_NOUN[lot.group]}`)
   return { ok: true, state: next }
 }
 
@@ -441,6 +461,7 @@ export function placeOrder(
   next.banner = null
   next.highlightIds = []
   markOpen(next)
+  snapshot(next, `${buyer.shortName} bought ${input.meals} × ${recipe.shortName}`)
   return { ok: true, state: next }
 }
 
@@ -488,6 +509,7 @@ export function applyClock(state: EngineState, clock: ClockId): EngineState {
     next.cutOffApplied = true
     next.banner = null
     next.highlightIds = []
+    snapshot(next, 'Market closed at 22:00 · orders captured')
   }
   if (clockRank(clock) >= clockRank('04:00') && !next.cookedApplied) {
     for (const order of next.orders) {

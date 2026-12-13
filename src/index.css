@@ -60,7 +60,32 @@ body {
   animation: pulse-dot 1.6s ease infinite;
 }
 
+@keyframes flash-up {
+  from { background: rgba(31, 138, 91, 0.28); }
+  to { background: transparent; }
+}
+@keyframes flash-down {
+  from { background: rgba(210, 69, 43, 0.25); }
+  to { background: transparent; }
+}
+.flash-up { animation: flash-up 1.6s ease-out; }
+.flash-down { animation: flash-down 1.6s ease-out; }
+
+.ticker { overflow: hidden; }
+.ticker-track {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: ticker 40s linear infinite;
+}
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .flash-up,
+  .flash-down,
+  .ticker-track,
   .meal-pop,
   .rise,
   .live-dot {

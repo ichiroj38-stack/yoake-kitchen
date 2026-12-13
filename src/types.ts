@@ -42,6 +42,8 @@ export interface SurplusLot {
   confirmedKg: number | null
   expiry: string
   reservedG: number
+  sku?: string
+  photo?: string
 }
 
 export interface Recipe {
@@ -99,7 +101,16 @@ export interface TempReading {
   celsius: number
 }
 
+export interface Tick {
+  id: number
+  clock: ClockId
+  text: string
+  meals: Record<string, number>
+  grams: Record<string, number>
+}
+
 export interface EngineState {
+  ticks: Tick[]
   clock: ClockId
   lots: SurplusLot[]
   orders: Order[]
@@ -123,4 +134,6 @@ export interface RegisterInput {
   itemName: string
   preKg: number
   expiry: string
+  sku?: string
+  photo?: string
 }

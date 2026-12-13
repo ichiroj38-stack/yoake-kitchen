@@ -2,9 +2,14 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { recipeById } from './data'
 import { DEMO } from './demo'
-import { applyClock, placeOrders, preRegister, confirmLot, rawMeals, shownMeals } from './engine'
+import { applyClock, placeOrders, preRegister, preRegisterMany, confirmLot, rawMeals, shownMeals } from './engine'
 import { createEngine } from './engine'
 import type { ClockId, EngineState, Group, RegisterInput, Role } from './types'
+
+export interface ScheduledLine extends RegisterInput {
+  date: string
+  slot: string
+}
 
 export interface CartLine {
   recipeId: string
@@ -28,9 +33,12 @@ interface Data {
   demoIndex: number
   chartStoreId: string
   chartGroup: Group
+  scheduled: ScheduledLine[]
 }
 
 interface Actions {
+  registerMany: (entries: RegisterInput[]) => string | null
+  schedule: (lines: ScheduledLine[]) => void
   setRole: (role: Role) => void
   setClock: (clock: ClockId) => void
   setSelectedStore: (storeId: string) => void
@@ -86,6 +94,7 @@ function blank(demoRunId: number): Data {
     demoIndex: 0,
     chartStoreId: 'b',
     chartGroup: 'cabbage',
+    scheduled: [],
   }
 }
 
@@ -182,6 +191,13 @@ export const useApp = create<AppState>()(
         set({ engine: result.state })
         return null
       },
+      registerMany: (entries) => {
+        const result = preRegisterMany(get().engine, entries)
+        if (!result.ok) return result.error
+        set({ engine: result.state })
+        return null
+      },
+      schedule: (lines) => set({ scheduled: [...get().scheduled, ...lines] }),
       confirmKg: (lotId, confirmedKg) => {
         const result = confirmLot(get().engine, lotId, confirmedKg)
         if (!result.ok) return result.error
@@ -249,7 +265,7 @@ export const useApp = create<AppState>()(
       },
     }),
     {
-      name: 'yoake-kitchen',
+      name: 'yoake-kitchen-v2',
       skipHydration: true,
       partialize: (state) => ({
         engine: state.engine,
@@ -263,6 +279,7 @@ export const useApp = create<AppState>()(
         cardName: state.cardName,
         chartStoreId: state.chartStoreId,
         chartGroup: state.chartGroup,
+        scheduled: state.scheduled,
         demoRunId: state.demoRunId,
       }),
       merge: (persisted, current) => {

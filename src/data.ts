@@ -416,3 +416,99 @@ export function buyerById(id: string) {
 export function recipeById(id: string) {
   return RECIPES.find((recipe) => recipe.id === id)
 }
+
+/* ---------- Standard item catalog shared by every store ---------- */
+
+export type Category = 'produce' | 'meat' | 'bakery'
+
+export interface CatalogUnit {
+  id: string
+  label: string
+  kg: number
+}
+
+export interface CatalogItem {
+  group: Group
+  code: string
+  name: string
+  category: Category
+  icon: string
+  tint: string
+  varieties: { code: string; name: string }[]
+  units: CatalogUnit[]
+}
+
+const KG: CatalogUnit = { id: 'kg', label: 'kg', kg: 1 }
+
+export const CATEGORIES: { id: Category; label: string }[] = [
+  { id: 'produce', label: 'Produce' },
+  { id: 'meat', label: 'Meat & fish' },
+  { id: 'bakery', label: 'Bakery' },
+]
+
+export const CATALOG: CatalogItem[] = [
+  {
+    group: 'potato', code: 'PRD-POT', name: 'Potato', category: 'produce', icon: '🥔', tint: '#f1dfb8',
+    varieties: [
+      { code: 'MQ', name: 'May Queen' }, { code: 'DS', name: 'Danshaku' }, { code: 'KA', name: 'Kitaakari' }, { code: 'XX', name: 'Other' },
+    ],
+    units: [KG, { id: 'bag', label: 'bag (1 kg)', kg: 1 }, { id: 'pc', label: 'piece (150 g)', kg: 0.15 }],
+  },
+  {
+    group: 'onion', code: 'PRD-ONI', name: 'Onion', category: 'produce', icon: '🧅', tint: '#f3d9c4',
+    varieties: [{ code: 'YL', name: 'Yellow' }, { code: 'AW', name: 'Awaji' }, { code: 'NW', name: 'New onion' }, { code: 'XX', name: 'Other' }],
+    units: [KG, { id: 'bag', label: 'bag (1 kg)', kg: 1 }, { id: 'pc', label: 'piece (200 g)', kg: 0.2 }],
+  },
+  {
+    group: 'carrot', code: 'PRD-CAR', name: 'Carrot', category: 'produce', icon: '🥕', tint: '#f8d3b4',
+    varieties: [{ code: 'RG', name: 'Regular' }, { code: 'KT', name: 'Kintoki' }, { code: 'CH', name: 'Chantenay' }],
+    units: [KG, { id: 'bag', label: 'bag (500 g)', kg: 0.5 }, { id: 'pc', label: 'piece (150 g)', kg: 0.15 }],
+  },
+  {
+    group: 'cabbage', code: 'PRD-CAB', name: 'Cabbage', category: 'produce', icon: '🥬', tint: '#d9ebcd',
+    varieties: [{ code: 'WN', name: 'Winter' }, { code: 'SP', name: 'Spring' }, { code: 'GR', name: 'Green' }],
+    units: [KG, { id: 'head', label: 'head (1.2 kg)', kg: 1.2 }, { id: 'half', label: 'half head (600 g)', kg: 0.6 }],
+  },
+  {
+    group: 'leafy', code: 'PRD-LEF', name: 'Leafy greens', category: 'produce', icon: '🥗', tint: '#d4ead6',
+    varieties: [{ code: 'KM', name: 'Komatsuna' }, { code: 'SN', name: 'Spinach' }, { code: 'MZ', name: 'Mizuna' }, { code: 'LT', name: 'Lettuce' }],
+    units: [KG, { id: 'bunch', label: 'bunch (250 g)', kg: 0.25 }],
+  },
+  {
+    group: 'tomato', code: 'PRD-TOM', name: 'Tomato', category: 'produce', icon: '🍅', tint: '#f6c9c0',
+    varieties: [{ code: 'MT', name: 'Momotaro' }, { code: 'RG', name: 'Regular' }, { code: 'CT', name: 'Cherry' }],
+    units: [KG, { id: 'pack', label: 'pack (600 g)', kg: 0.6 }, { id: 'pc', label: 'piece (200 g)', kg: 0.2 }],
+  },
+  {
+    group: 'chicken', code: 'MT-CHK', name: 'Chicken', category: 'meat', icon: '🍗', tint: '#f5dcc6',
+    varieties: [{ code: 'TH', name: 'Thigh' }, { code: 'BR', name: 'Breast' }, { code: 'MN', name: 'Minced' }],
+    units: [KG, { id: 'pack', label: 'pack (300 g)', kg: 0.3 }],
+  },
+  {
+    group: 'pork', code: 'MT-PRK', name: 'Pork', category: 'meat', icon: '🥩', tint: '#f4cfd0',
+    varieties: [{ code: 'BL', name: 'Belly' }, { code: 'LN', name: 'Loin' }, { code: 'SL', name: 'Sliced' }, { code: 'MN', name: 'Minced' }],
+    units: [KG, { id: 'pack', label: 'pack (300 g)', kg: 0.3 }],
+  },
+  {
+    group: 'salmon', code: 'FS-SAL', name: 'Salmon', category: 'meat', icon: '🐟', tint: '#f7d4c2',
+    varieties: [{ code: 'FL', name: 'Fillet' }, { code: 'SV', name: 'Silver' }, { code: 'AT', name: 'Atlantic' }],
+    units: [KG, { id: 'pack', label: 'pack (250 g)', kg: 0.25 }],
+  },
+  {
+    group: 'bread', code: 'BK-BRD', name: 'Bread', category: 'bakery', icon: '🍞', tint: '#efdcb9',
+    varieties: [{ code: 'SH', name: 'Shokupan' }, { code: 'SW', name: 'Sandwich' }, { code: 'PL', name: 'Pullman' }],
+    units: [KG, { id: 'loaf', label: 'loaf (400 g)', kg: 0.4 }],
+  },
+]
+
+export function catalogFor(group: Group) {
+  return CATALOG.find((item) => item.group === group) as CatalogItem
+}
+
+export const PICKUP_DATES = [
+  { iso: '2026-12-13', label: 'Tonight', sub: 'Sun 13 Dec' },
+  { iso: '2026-12-14', label: 'Mon', sub: '14 Dec' },
+  { iso: '2026-12-15', label: 'Tue', sub: '15 Dec' },
+]
+
+export const PICKUP_SLOTS = ['21:00–22:00', '22:00–23:00']
