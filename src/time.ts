@@ -47,8 +47,10 @@ export function defaultTimeline(): Timeline {
 }
 
 export function nowMinute(engine: EngineState, realNow = Date.now()) {
-  const t = engine.timeline ?? defaultTimeline()
-  const base = Math.max(t.anchorMinute, CLOCK_MINUTE[engine.clock] ?? 0)
+  // Older saved nights have no timeline: fall back to the phase's clock time.
+  if (!engine.timeline) return CLOCK_MINUTE[engine.clock] ?? START_MINUTE
+  const t = engine.timeline
+  const base = t.anchorMinute
   if (!t.speed) return base
   return Math.min(1890, base + ((realNow - t.anchorReal) / 1000) * (t.speed / 60))
 }

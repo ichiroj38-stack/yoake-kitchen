@@ -3,7 +3,7 @@ import { BUYERS, CATALOG, RECIPES, recipeById } from '../data'
 import { canOrder, cardStatus, rawMeals, shownMeals } from '../engine'
 import { formatKg, formatYen } from '../format'
 import { useApp } from '../store'
-import { AppShell } from './AppShell'
+import { AppShell, embedded } from './AppShell'
 
 export function BuyerView() {
   const engine = useApp((state) => state.engine)
@@ -26,6 +26,9 @@ export function BuyerView() {
     })
   }, [engine.highlightIds])
 
+  useEffect(() => {
+    if (embedded) setBuyerPanel('menu')
+  }, [setBuyerPanel])
   const cartMeals = cart.reduce((sum, line) => sum + line.meals, 0)
   const buyerSelect = (
     <select
