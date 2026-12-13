@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { recipeById } from './data'
+import { alignToPhase, needsPhase, nowMinute, withMinute } from './time'
 import { DEMO } from './demo'
 import { applyClock, placeOrders, preRegister, preRegisterMany, confirmLot, rawMeals, shownMeals, type Result } from './engine'
 import { createEngine } from './engine'
@@ -39,6 +40,8 @@ interface Data {
 }
 
 interface Actions {
+  setTime: (minute: number, speed?: number) => void
+  driveClock: () => void
   registerMany: (entries: RegisterInput[]) => string | null
   schedule: (lines: ScheduledLine[]) => void
   setRole: (role: Role) => void
@@ -71,12 +74,8 @@ export function roleFromUrl(): Role | null {
   return isRole(value) ? value : null
 }
 
-function writeRole(role: Role) {
-  if (typeof window === 'undefined' || isJudge) return
-  const url = new URL(window.location.href)
-  url.searchParams.set('role', role)
-  window.history.replaceState(null, '', url)
-}
+// Each app has its own URL now, so the role is never written back to the address bar.
+function writeRole(_role: Role) {}
 
 function blank(demoRunId: number): Data {
   return {
@@ -106,7 +105,8 @@ function blank(demoRunId: number): Data {
 
 type Step = (engine: EngineState) => Result
 
-export const isJudge = typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/order'
+export const appPath = typeof window === 'undefined' ? '/' : window.location.pathname.replace(/\/+$/, '') || '/'
+export const isJudge = appPath === '/order'
 
 let serverVersion = 0
 let online = false
@@ -229,8 +229,9 @@ export function startSync() {
     })
     applying = false
   }
-  useApp.subscribe((state) => {
+  useApp.subscribe((state, prev) => {
     if (!hydrated || applying) return
+    if (state.engine === prev.engine && state.demoCaption === prev.demoCaption && state.demoRunning === prev.demoRunning) return
     channel.postMessage({
       kind: 'yoake',
       demoRunId: state.demoRunId,
@@ -250,6 +251,23 @@ export const useApp = create<AppState>()(
       setRole: (role) => {
         writeRole(role)
         set({ role, demoCaption: get().demoRunning ? get().demoCaption : null })
+      },
+      setTime: (minute, speed) => {
+        if (get().demoRunning) return
+        commit((engine) => {
+          const moved = withMinute(engine, Math.max(minute, nowMinute(engine) - 0.01), speed)
+          const target = needsPhase(moved, nowMinute(moved))
+          return { ok: true, state: target ? applyClock(moved, target) : moved }
+        })
+      },
+      driveClock: () => {
+        if (get().demoRunning) return
+        const engine = get().engine
+        if (!needsPhase(engine, nowMinute(engine))) return
+        commit((current) => {
+          const target = needsPhase(current, nowMinute(current))
+          return { ok: true, state: target ? applyClock(current, target) : current }
+        })
       },
       setClock: (clock) => {
         if (get().demoRunning) return
@@ -319,7 +337,7 @@ export const useApp = create<AppState>()(
           const step = DEMO[index]
           let engine: EngineState
           try {
-            engine = step.apply(get().engine)
+            engine = alignToPhase(step.apply(get().engine))
           } catch (error) {
             set({
               demoRunning: false,

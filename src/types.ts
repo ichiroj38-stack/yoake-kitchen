@@ -101,15 +101,24 @@ export interface TempReading {
   celsius: number
 }
 
+export interface Timeline {
+  /** Night minute at anchorReal (minutes from Sunday 00:00). */
+  anchorMinute: number
+  anchorReal: number
+  /** Simulated minutes per real minute. 0 = paused. */
+  speed: number
+}
+
 export interface Tick {
   id: number
-  clock: ClockId
+  clock: string
   text: string
   meals: Record<string, number>
   grams: Record<string, number>
 }
 
 export interface EngineState {
+  timeline: Timeline
   ticks: Tick[]
   clock: ClockId
   lots: SurplusLot[]

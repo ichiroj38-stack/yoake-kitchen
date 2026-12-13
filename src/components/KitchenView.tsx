@@ -1,122 +1,127 @@
-import { DELIVERY_LABEL, GROUP_TITLE, RECIPES, clockRank, recipeById, storeById } from '../data'
-import { heldSummary, impactStats, kitchenPlan, tempIsHigh } from '../engine'
+import { useState } from 'react'
+import { BUYERS, GROUP_TITLE, RECIPES, catalogFor, recipeById, storeById } from '../data'
+import { impactStats } from '../engine'
 import { formatGrams, formatKg } from '../format'
 import { useApp } from '../store'
+import type { Group } from '../types'
+import { AppShell } from './AppShell'
 
+/** Kitchen app: watches orders come in, then turns them into a pick list and cooking plan. */
 export function KitchenView() {
   const engine = useApp((state) => state.engine)
-  const locked = clockRank(engine.clock) >= clockRank('22:00')
-  const held = heldSummary(engine)
-  const plan = kitchenPlan(engine)
+  const [tab, setTab] = useState<'orders' | 'prep'>('orders')
+  const active = engine.orders.filter((order) => order.status !== 'cancelled')
+  const locked = engine.cutOffApplied
+  const totalMeals = active.reduce((sum, order) => sum + order.meals, 0)
   const recycler = impactStats(engine).recyclerKg
 
-  if (!locked) {
-    return (
-      <section>
-        <p className="text-sm font-semibold uppercase tracking-wide text-matcha">Kitchen</p>
-        <h2 className="font-display text-4xl">Orders close at 22:00</h2>
-        <p className="mt-3 text-lg" data-testid="kitchen-holding">
-          {held.count} orders · {held.meals} meals on hold
-        </p>
-      </section>
-    )
+  const byRecipe = RECIPES.map((recipe) => {
+    const orders = active.filter((order) => order.recipeId === recipe.id)
+    return { recipe, meals: orders.reduce((sum, order) => sum + order.meals, 0), orders }
+  }).filter((row) => row.meals > 0)
+
+  const picks = new Map<string, { group: Group; storeId: string; grams: number }>()
+  for (const order of active) {
+    for (const alloc of order.allocations) {
+      const lot = engine.lots.find((row) => row.id === alloc.lotId)
+      if (!lot || alloc.grams <= 0) continue
+      const key = `${lot.group}|${lot.storeId}`
+      const row = picks.get(key) ?? { group: lot.group, storeId: lot.storeId, grams: 0 }
+      row.grams += alloc.grams
+      picks.set(key, row)
+    }
   }
+  const pickRows = [...picks.values()].sort((a, b) => a.storeId.localeCompare(b.storeId) || a.group.localeCompare(b.group))
+  const stores = [...new Set(pickRows.map((row) => row.storeId))]
 
   return (
-    <section>
-      <div className="no-print">
-        <p className="text-sm font-semibold uppercase tracking-wide text-matcha">Kitchen</p>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="font-display text-4xl">Production plan</h2>
-          <button type="button" onClick={() => window.print()} className="min-h-11 rounded-full bg-night px-4 font-semibold text-cream">
-            Print labels
-          </button>
+    <AppShell
+      role="kitchen"
+      appName="Yoake Kitchen · Hub Sakai"
+      tabs={[
+        { id: 'orders', label: 'Orders', icon: '🧾', badge: active.length },
+        { id: 'prep', label: 'Pickup & prep', icon: '🔪' },
+      ]}
+      active={tab}
+      onTab={(id) => setTab(id as 'orders' | 'prep')}
+    >
+      <div className="mb-3 grid grid-cols-2 gap-2">
+        <div className="rounded-2xl bg-paper p-3 shadow-sm">
+          <p className="text-[11px] text-muted">{locked ? 'Meals to cook' : 'Meals ordered so far'}</p>
+          <p className="font-display text-3xl tabular-nums" data-testid="kitchen-holding">
+            <span key={totalMeals} className="meal-pop inline-block">{totalMeals}</span>
+          </p>
         </div>
-        <p className="mt-2 text-sm text-muted">To feed recycler: {formatKg(recycler)} kg</p>
-        {plan.length === 0 ? (
-          <p className="mt-6">No meals were sold. Surplus goes to the feed recycler.</p>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-line">
-                  <th className="py-2 pr-3">Recipe</th>
-                  <th className="py-2 pr-3">Meals</th>
-                  <th className="py-2">Pick list</th>
-                </tr>
-              </thead>
-              <tbody>
-                {plan.map((row) => {
-                  const recipe = recipeById(row.recipeId)
-                  return (
-                    <tr key={row.recipeId} className="border-b border-line align-top">
-                      <td className="py-3 pr-3">
-                        <p className="font-semibold">{recipe?.name}</p>
-                        <ol className="mt-2 list-decimal space-y-1 pl-4 text-muted">
-                          {recipe?.steps.map((step) => (
-                            <li key={step}>{step}</li>
-                          ))}
-                        </ol>
-                      </td>
-                      <td className="py-3 pr-3 font-display text-2xl">{row.meals}</td>
-                      <td className="py-3">
-                        <ul>
-                          {row.picks.map((pick) => (
-                            <li key={`${pick.group}-${pick.storeId}`}>
-                              {GROUP_TITLE[pick.group]} {formatGrams(pick.grams)} · {storeById(pick.storeId)?.name}
-                            </li>
-                          ))}
-                        </ul>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <h3 className="mt-8 font-display text-2xl">Collection temperature</h3>
-        <p className="text-sm text-muted">Mock log. Flag anything above 10°C.</p>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {(engine.temps ?? []).map((reading) => {
-            const high = tempIsHigh(reading.celsius)
-            return (
-              <li key={reading.storeId} className={`rounded-2xl px-4 py-3 ${high ? 'bg-persimmon text-white' : 'bg-paper'}`}>
-                <p className="font-semibold">{storeById(reading.storeId)?.name}</p>
-                <p>
-                  {reading.celsius.toFixed(1)}°C · {high ? 'Hold — above 10°C' : 'OK'}
-                </p>
-              </li>
-            )
-          })}
-        </ul>
+        <div className="rounded-2xl bg-paper p-3 shadow-sm">
+          <p className="text-[11px] text-muted">Status</p>
+          <p className="text-sm font-semibold leading-snug">
+            {locked ? 'Orders locked · plan is final' : 'Orders still coming in · plan may change'}
+          </p>
+        </div>
       </div>
-      <div id="labels" className="mt-8 grid gap-4 md:grid-cols-2">
-        {plan.map((row) => {
-          const recipe = RECIPES.find((item) => item.id === row.recipeId)
-          if (!recipe) return null
-          const sources = [...new Set(row.picks.map((pick) => storeById(pick.storeId)?.name).filter(Boolean))]
-          return (
-            <article key={recipe.id} className="label-card rounded-3xl border border-ink bg-paper p-4">
-              <p className="text-xs uppercase tracking-wide">Batch · {row.meals} meals</p>
-              <h3 className="font-display text-2xl">{recipe.name}</h3>
-              <p className="mt-2 text-sm">
-                Ingredients: {recipe.needs.map((need) => `${GROUP_TITLE[need.group]} ${need.grams} g`).join(', ')}
-                {recipe.pantry.length > 0 ? `. Pantry: ${recipe.pantry.join(', ')}` : ''}
-              </p>
-              <p className="mt-2 text-sm">
-                Allergens: {recipe.allergens.length > 0 ? recipe.allergens.join(', ') : 'None of the 8 mandatory allergens'}
-              </p>
-              {recipe.contains.length > 0 && <p className="text-sm">Contains: {recipe.contains.join(', ')}</p>}
-              <p className="mt-2 text-sm">Use-by: {DELIVERY_LABEL}</p>
-              <p className="text-sm">Keep at 10°C or below</p>
-              <p className="mt-2 text-sm">Maker: Yamabuki Retail Holdings, Sakai Main kitchen</p>
-              <p className="text-sm">Platform: Yoake Kitchen</p>
-              <p className="mt-2 text-sm">Source stores: {sources.join(', ') || '—'}</p>
+
+      {tab === 'orders' && (
+        <div className="space-y-2">
+          {byRecipe.length === 0 && <p className="text-sm text-muted">No orders yet. They appear here the moment a buyer checks out.</p>}
+          {byRecipe.map(({ recipe, meals, orders }) => (
+            <article key={`${recipe.id}-${meals}`} className="rise rounded-2xl bg-paper p-3 shadow-sm">
+              <div className="flex items-baseline justify-between">
+                <p className="font-semibold">{recipe.name}</p>
+                <p className="font-display text-2xl tabular-nums">{meals}</p>
+              </div>
+              <ul className="mt-1 space-y-0.5 text-xs text-muted">
+                {orders.map((order) => (
+                  <li key={order.id} className="flex justify-between">
+                    <span>{BUYERS.find((b) => b.id === order.buyerId)?.shortName}</span>
+                    <span>
+                      {order.meals} · {order.status === 'held' ? 'on hold' : order.status}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {locked && (
+                <ol className="mt-2 list-decimal space-y-0.5 border-t border-line pl-4 pt-2 text-xs">
+                  {recipe.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              )}
             </article>
-          )
-        })}
-      </div>
-    </section>
+          ))}
+        </div>
+      )}
+
+      {tab === 'prep' && (
+        <div className="space-y-3">
+          <p className="text-xs text-muted">Pick list by store. The driver collects 21:00–23:00 and brings it to this kitchen.</p>
+          {stores.length === 0 && <p className="text-sm text-muted">Nothing reserved yet.</p>}
+          {stores.map((storeId) => (
+            <div key={storeId} className="rounded-2xl bg-paper p-3 shadow-sm">
+              <p className="font-semibold">{storeById(storeId)?.name}</p>
+              <ul className="mt-1 divide-y divide-line">
+                {pickRows
+                  .filter((row) => row.storeId === storeId)
+                  .map((row) => (
+                    <li key={`${row.group}-${row.storeId}`} className="flex items-center justify-between py-1.5 text-sm">
+                      <span>
+                        {catalogFor(row.group).icon} {GROUP_TITLE[row.group]}
+                      </span>
+                      <span className="font-semibold tabular-nums">{formatGrams(row.grams)}</span>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
+          {locked && (
+            <p className="rounded-2xl border border-line px-3 py-2.5 text-xs text-muted">
+              Not ordered: {formatKg(recycler)} kg goes to the feed recycler instead of the incinerator.
+            </p>
+          )}
+          {locked && byRecipe.length > 0 && (
+            <p className="text-xs text-muted">Labels: {byRecipe.map((row) => `${row.meals} × ${recipeById(row.recipe.id)?.shortName}`).join(' · ')}</p>
+          )}
+        </div>
+      )}
+    </AppShell>
   )
 }

@@ -3,6 +3,7 @@ import { BUYERS, CATALOG, RECIPES, recipeById } from '../data'
 import { canOrder, cardStatus, rawMeals, shownMeals } from '../engine'
 import { formatKg, formatYen } from '../format'
 import { useApp } from '../store'
+import { AppShell } from './AppShell'
 
 export function BuyerView() {
   const engine = useApp((state) => state.engine)
@@ -25,72 +26,58 @@ export function BuyerView() {
     })
   }, [engine.highlightIds])
 
+  const cartMeals = cart.reduce((sum, line) => sum + line.meals, 0)
+  const buyerSelect = (
+    <select
+      className="mt-2 w-full rounded-xl border-0 bg-white/15 px-3 py-2 text-sm font-semibold text-white"
+      value={buyerId}
+      disabled={demoRunning}
+      onChange={(event) => setSelectedBuyer(event.target.value)}
+    >
+      {BUYERS.map((item) => (
+        <option key={item.id} value={item.id} className="text-ink">
+          {item.name}
+        </option>
+      ))}
+    </select>
+  )
+
   return (
-    <section className="mx-auto max-w-2xl">
-      <p className="text-sm font-semibold uppercase tracking-wide text-persimmon">Buyer</p>
-      <h2 className="font-display text-3xl leading-tight">Tomorrow's breakfast</h2>
-      <p className="text-sm text-muted">Delivered 05:30–07:30</p>
-      <label className="mt-4 block text-sm font-semibold">
-        Who's ordering
-        <select
-          className="mt-1 w-full rounded-2xl border border-line bg-paper px-3 py-3 text-base"
-          value={buyerId}
-          disabled={demoRunning}
-          onChange={(event) => setSelectedBuyer(event.target.value)}
-        >
-          {BUYERS.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {buyer && (
-        <p className="mt-2 text-sm text-muted">
-          {buyer.type} · Drop-off: {buyer.dropAddress}
-        </p>
-      )}
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        {(
-          [
-            ['menu', 'Menu'],
-            ['cart', `Cart ${cart.length ? cart.reduce((sum, line) => sum + line.meals, 0) : ''}`.trim()],
-            ['orders', `Orders ${myOrders.length || ''}`.trim()],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            disabled={demoRunning}
-            onClick={() => setBuyerPanel(id)}
-            className={`min-h-11 rounded-full text-sm font-semibold ${panel === id ? 'bg-night text-cream' : 'bg-paper'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <AppShell
+      role="buyer"
+      appName="Yoake · Breakfast for teams"
+      top={buyerSelect}
+      tabs={[
+        { id: 'menu', label: 'Live board', icon: '📈' },
+        { id: 'cart', label: 'Cart', icon: '🛒', badge: cartMeals },
+        { id: 'orders', label: 'Orders', icon: '🧾', badge: myOrders.length },
+      ]}
+      active={panel}
+      onTab={(id) => setBuyerPanel(id as 'menu' | 'cart' | 'orders')}
+    >
+      {buyer && <p className="mb-2 text-[11px] text-muted">Delivered 05:30–07:30 to {buyer.dropAddress}</p>}
       {engine.banner && (
-        <p data-testid="banner" className="mt-4 rounded-2xl bg-persimmon px-4 py-3 text-sm font-medium leading-relaxed text-white rise" aria-live="polite">
+        <p data-testid="banner" className="mb-2 rounded-2xl bg-persimmon px-3 py-2.5 text-xs font-medium leading-relaxed text-white rise" aria-live="polite">
           {engine.banner}
         </p>
       )}
       {engine.notices
         .filter((notice) => notice.kind === 'cancel' && notice.buyerId === buyerId)
         .map((notice) => (
-          <p key={notice.id} className="mt-3 rounded-2xl bg-gold/30 px-4 py-3 text-sm">
+          <p key={notice.id} className="mb-2 rounded-2xl bg-gold/30 px-3 py-2.5 text-sm">
             {notice.text}
           </p>
         ))}
       {panel === 'menu' && <Menu />}
       {panel === 'cart' && <Cart />}
       {panel === 'orders' && <Orders />}
-    </section>
+    </AppShell>
   )
 }
 
 function Spark({ values, up }: { values: number[]; up: boolean | null }) {
-  const w = 96
-  const h = 28
+  const w = 64
+  const h = 24
   if (values.length < 2) return <svg width={w} height={h} aria-hidden />
   const max = Math.max(10, ...values)
   const step = w / (values.length - 1)
@@ -130,17 +117,17 @@ function Menu() {
   const tape = [...ticks].reverse().slice(0, 10)
 
   return (
-    <div className="mt-4 space-y-3">
+    <div className="space-y-3">
       <div className="overflow-hidden rounded-2xl bg-night text-cream">
         <div className="flex items-center justify-between gap-3 px-4 pt-3">
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide">
             <span className={`h-2 w-2 rounded-full ${open ? 'live-dot bg-[#3ccf8e]' : 'bg-cream/40'}`} />
             {open ? 'Market open · live' : engine.cutOffApplied ? 'Market closed' : 'Opens 17:00'}
           </p>
-          <p className="text-xs text-cream/60">Updates as stores register and buyers order</p>
+          
         </div>
         <div className="flex items-end gap-3 px-4 pb-2 pt-1">
-          <p className="font-display text-4xl tabular-nums" data-testid="market-total">
+          <p className="font-display text-3xl tabular-nums" data-testid="market-total">
             <span key={total} className="meal-pop inline-block">{total}</span>
           </p>
           <p className="pb-1 text-sm text-cream/70">{engine.cutOffApplied ? 'meals of surplus left unsold (goes to the feed recycler)' : 'meals available'}</p>
@@ -168,11 +155,10 @@ function Menu() {
       )}
 
       <div className="overflow-hidden rounded-2xl border border-line bg-paper">
-        <div className="grid grid-cols-[1fr_auto_auto] items-center gap-3 border-b border-line px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted sm:grid-cols-[1fr_70px_80px_100px_auto]">
+        <div className="grid grid-cols-[1fr_auto_64px_auto] items-center gap-2 border-b border-line px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted">
           <span>Dish</span>
-          <span className="hidden text-right sm:block">Price</span>
-          <span className="text-right">Available</span>
-          <span className="hidden sm:block">Trend</span>
+          <span className="text-right">Left</span>
+          <span>Trend</span>
           <span className="text-right">Change</span>
         </div>
         <p className="border-b border-line px-3 py-1.5 text-[11px] text-muted">Tap a dish to order. Counts move as stores register and other buyers order.</p>
@@ -202,19 +188,17 @@ function Menu() {
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') setPicked(picked === recipe.id ? null : recipe.id)
                 }}
-                className={`grid cursor-pointer hover:bg-cream/60 grid-cols-[1fr_auto_auto] items-center gap-3 px-3 py-2.5 sm:grid-cols-[1fr_70px_80px_100px_auto] ${flash}`}>
+                className={`grid cursor-pointer hover:bg-cream/60 grid-cols-[1fr_auto_64px_auto] items-center gap-2 px-3 py-2 ${flash}`}>
                 <div className="min-w-0">
-                  <p className="truncate font-semibold">{recipe.name}</p>
-                  <p className="truncate text-[11px] text-muted">
-                    {recipe.needs.map((need) => need.group).join(' · ')}
-                    {recipe.allergens.length > 0 && ` · contains ${recipe.allergens.join(', ')}`}
+                  <p className="truncate text-sm font-semibold">{recipe.name}</p>
+                  <p className="truncate text-[10px] text-muted">
+                    {formatYen(recipe.priceYen)} · {recipe.needs.map((need) => need.group).join(' · ')}
                   </p>
                 </div>
-                <span className="hidden text-right text-sm tabular-nums sm:block">{formatYen(recipe.priceYen)}</span>
-                <span className="text-right font-display text-2xl tabular-nums" data-testid={`meals-${recipe.id}`}>
+                                <span className="text-right font-display text-2xl tabular-nums" data-testid={`meals-${recipe.id}`}>
                   {shown}
                 </span>
-                <span className="hidden sm:block">
+                <span>
                   <Spark values={series} up={sinceOpen === 0 ? null : sinceOpen > 0} />
                 </span>
                 <span className="text-right">
@@ -240,8 +224,7 @@ function Menu() {
                   >
                     +10
                   </button>
-                  <span className="text-xs text-muted sm:hidden">{formatYen(recipe.priceYen)}</span>
-                  <button
+                                    <button
                     type="button"
                     data-testid={`order-${recipe.id}`}
                     disabled={!open}
@@ -264,7 +247,7 @@ function Menu() {
 
       <div className="rounded-2xl border border-line bg-paper p-3">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Ingredient pool across all stores</p>
-        <div className="mt-2 grid grid-cols-5 gap-2">
+        <div className="mt-2 grid grid-cols-5 gap-1.5">
           {CATALOG.map((item) => {
             const grams = last?.grams[item.group] ?? 0
             const diff = grams - (prev?.grams[item.group] ?? grams)

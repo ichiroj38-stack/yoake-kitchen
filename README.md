@@ -2,7 +2,7 @@
 
 Tonight's surplus, tomorrow's breakfast. Stores register unsold ingredients at closing, business buyers pre-order the meals those ingredients can make, and Yamabuki's idle kitchen cooks only what sold.
 
-Live demo: https://yoake.hitotsunomichi.com/ (presenter). Judges order at https://yoake.hitotsunomichi.com/order — every screen shares one live night through a Cloudflare Durable Object (`worker/index.js`), with versioned writes so the same ingredients are never sold twice. Deploy with `npm run build && npx wrangler deploy`.
+Live demo: https://yoake.hitotsunomichi.com/ shows the three apps side by side on one shared night. Each app also runs on its own: store https://yoake.hitotsunomichi.com/store, buyers https://yoake.hitotsunomichi.com/order, kitchen https://yoake.hitotsunomichi.com/kitchen. State is shared through a Cloudflare Durable Object (`worker/index.js`) with versioned writes, so the same ingredients are never sold twice. Deploy with `npm run build && npx wrangler deploy`.
 
 All data is simulated. There are no real payments, kitchens, or deliveries.
 

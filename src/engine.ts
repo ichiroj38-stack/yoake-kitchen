@@ -14,6 +14,7 @@ import {
   storeById,
 } from './data'
 import { formatKg, pct } from './format'
+import { defaultTimeline, fmtMinute, minuteOfClock, nowMinute } from './time'
 import type {
   ClockId,
   EngineState,
@@ -52,6 +53,7 @@ export function createEngine(): EngineState {
     }
   }
   const state: EngineState = {
+    timeline: defaultTimeline(),
     ticks: [],
     clock: '16:00',
     lots: [],
@@ -80,7 +82,7 @@ export function snapshot(state: EngineState, text: string) {
   const grams: Record<string, number> = {}
   for (const group of Object.keys(GROUP_NOUN) as Group[]) grams[group] = Math.max(0, availableGrams(state, group))
   if (!state.ticks) state.ticks = []
-  state.ticks.push({ id: state.ticks.length, clock: state.clock, text, meals, grams })
+  state.ticks.push({ id: (state.ticks[state.ticks.length - 1]?.id ?? -1) + 1, clock: fmtMinute(Math.max(nowMinute(state), minuteOfClock(state.clock))), text, meals, grams })
   if (state.ticks.length > 80) state.ticks = state.ticks.slice(-80)
 }
 
