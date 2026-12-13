@@ -15,7 +15,7 @@ npm i
 npm run dev
 ```
 
-The app is the `yoake` project. `npm test` checks the reservation engine and the scripted demo.
+`npm test` checks the reservation engine and the scripted demo. `npm run build` type-checks with strict TypeScript and builds. GitHub Actions runs both on every push.
 
 ## Screenshot
 
@@ -25,7 +25,7 @@ The 22:00 cut-off: payments are captured and the kitchen gets its prep sheet and
 
 ## Demo flow
 
-Press **Run demo** on the home page. It takes about 89 seconds; the phone being used lights up and a caption explains each step.
+Open https://yoake.hitotsunomichi.com/?host=1 on the presenter's laptop and press **Run demo**. It takes about 85 seconds; the phone being used lights up and a caption explains each step.
 
 1. 16:00 — Store view: stores log tonight's likely leftovers from a per-category list pre-filled from stock data. Only 73% (a forecast cap) is offered for sale, so we never oversell, and the buyer menu updates instantly.
 2. 18:30 — Buyer view: a factory orders 50 curries. Those ingredients are locked, every recipe sharing them drops, and dishes under 10 portions are hidden.
@@ -39,8 +39,11 @@ Press **Run demo** on the home page. It takes about 89 seconds; the phone being 
 ## Security and data
 
 - No real people, companies, payments or personal data. Names and addresses are fictional.
+- Food photos are free Unsplash photos (Unsplash License), loaded from Unsplash's image CDN. They illustrate the dishes; they are not Yamabuki's food.
 - No accounts: anyone with the link can act as any store or buyer on one shared demo night. A real rollout would put staff sign-in and company accounts in front of this.
 - The server accepts only versioned writes under 900 KB, so two people cannot sell the same ingredients twice.
+- Presenter mode: only a browser that opened `/?host=1` sees Run demo, Reset and the clock controls, and Reset asks first. Everyone else watches. This prevents accidents; it is not access control.
+- In this demo each browser runs the engine and the server stores the result. A real rollout would run the same engine (`src/engine.ts`) on the server and check every order there, so a modified client could not change stock or prices.
 
 ## Assumptions
 
@@ -50,4 +53,4 @@ Press **Run demo** on the home page. It takes about 89 seconds; the phone being 
 - Before 14 days of history, the sellable ratio defaults to 0.73, from the case's ±27% forecast error. With 28 seeded days, the app uses the 10th percentile instead (78% in the seed).
 - The "scaled to 85 stores: ~¥150m per year" line is an assumption for the pitch, not a calculation from tonight's orders.
 - Collection temperatures are a mock log between 3°C and 8°C. Anything above 10°C would be flagged.
-- Checkout is simulated: no card details are collected and nothing is charged.
+- Checkout is simulated: there is no card form, no card details are collected or stored, and nothing is charged.

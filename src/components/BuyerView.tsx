@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Icon } from './Icon'
+import { photoFor } from '../photos'
 import {
   BUYERS,
   DISH_INFO,
@@ -31,7 +32,11 @@ function DishArt({ id, size = 'card', muted = false }: { id: string; size?: 'car
       style={{ background: `radial-gradient(circle at 30% 30%, #fff8 0, transparent 55%), ${info?.bg ?? '#eee'}` }}
       aria-hidden
     >
-      <Icon name={info?.icon} size={size === 'hero' ? 72 : 44} className="text-ink/80" />
+      {photoFor(id) ? (
+        <img src={photoFor(id, size === 'hero' ? 800 : 400)} alt="" loading="lazy" className="h-full w-full object-cover" />
+      ) : (
+        <Icon name={info?.icon} size={size === 'hero' ? 72 : 44} className="text-ink/80" />
+      )}
     </div>
   )
 }

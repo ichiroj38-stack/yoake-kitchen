@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Icon } from './Icon'
+import { photoFor } from '../photos'
 import {
   CATALOG,
   CATEGORIES,
@@ -251,7 +252,7 @@ export function StoreView() {
                     return (
                       <li key={item.group} className={`flex items-center gap-3 py-2.5 ${qty ? '' : 'opacity-60'}`}>
                         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: item.tint }}>
-                          <Icon name={item.icon} size={22} />
+                          <Thumb group={item.group} icon={item.icon} />
                         </span>
                         <button type="button" disabled={demoRunning} onClick={() => setOpen(open === item.group ? null : item.group)} className="min-w-0 flex-1 text-left">
                           <p className="truncate text-sm font-semibold">
@@ -408,7 +409,7 @@ function ItemEditor({ item, storeId, onAdd }: { item: CatalogItem; storeId: stri
     <div className="rise rounded-2xl border border-line bg-paper p-3">
       <div className="flex items-center gap-3">
         <span className="grid h-14 w-14 place-items-center rounded-2xl text-3xl" style={{ background: item.tint }}>
-          <Icon name={item.icon} size={22} />
+          <Thumb group={item.group} icon={item.icon} />
         </span>
         <div>
           <p className="font-display text-2xl leading-tight">{item.name}</p>
@@ -572,7 +573,7 @@ function LotCard({ lot }: { lot: SurplusLot }) {
           <img src={lot.photo} alt="" className="h-12 w-12 rounded-xl object-cover" />
         ) : (
           <span className="grid h-12 w-12 place-items-center rounded-xl text-2xl" style={{ background: item.tint }}>
-            <Icon name={item.icon} size={22} />
+            <Thumb group={item.group} icon={item.icon} />
           </span>
         )}
         <div className="min-w-0 flex-1">
@@ -801,4 +802,11 @@ function HandoverTracker({ storeId }: { storeId: string }) {
       </ol>
     </div>
   )
+}
+
+/** Ingredient photo filling its tinted square, or the line icon if there is no photo. */
+function Thumb({ group, icon }: { group: string; icon: string }) {
+  const src = photoFor(group, 160)
+  if (!src) return <Icon name={icon} size={22} />
+  return <img src={src} alt="" loading="lazy" className="h-full w-full rounded-[inherit] object-cover" />
 }
