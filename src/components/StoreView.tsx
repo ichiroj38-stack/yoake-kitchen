@@ -16,6 +16,11 @@ import {
   type CatalogItem,
   type Category,
 } from '../data'
+function plural(word: string) {
+  if (word === 'loaf') return 'loaves'
+  return /(ch|sh|s|x)$/.test(word) ? `${word}es` : `${word}s`
+}
+
 import { canRegister, forecastCopy, sellableGrams, storeRegisteredKg } from '../engine'
 import { formatDate, formatKg, formatYen } from '../format'
 import { fmtMinute } from '../time'
@@ -146,7 +151,7 @@ export function StoreView() {
     for (const line of draft) {
       const item = catalogFor(line.group)
       const prev = merged.get(line.group)
-      const name = `${line.varietyName} ${item.name.toLowerCase()}`
+      const name = line.varietyName.toLowerCase().includes(item.name.toLowerCase()) ? line.varietyName : `${item.name} (${line.varietyName})`
       merged.set(line.group, {
         storeId,
         group: line.group,
@@ -589,14 +594,14 @@ function LotCard({ lot }: { lot: SurplusLot }) {
         </div>
         <p className="text-right font-display text-xl leading-tight">
           {packsOf(lot.preKg)}
-          <span className="block text-[10px] font-normal text-muted">{unit.label.split(' (')[0]}s · {formatKg(lot.preKg)} kg</span>
+          <span className="block text-[10px] font-normal text-muted">{plural(unit.label.split(' (')[0])} · {formatKg(lot.preKg)} kg</span>
         </p>
       </div>
       <p className="mt-2 text-sm">Sellable tonight: {formatKg(sellableGrams(lot, engine.history) / 1000)} kg</p>
       {lot.reservedG > 0 && <p className="text-sm">{formatKg(lot.reservedG / 1000)} kg promised to orders</p>}
       {lot.confirmedKg != null && (
         <p className="text-sm font-semibold text-matcha">
-          Counted at closing: {packsOf(lot.confirmedKg)} {unit.label.split(' (')[0]}s ({formatKg(lot.confirmedKg)} kg)
+          Counted at closing: {packsOf(lot.confirmedKg)} {plural(unit.label.split(' (')[0])} ({formatKg(lot.confirmedKg)} kg)
         </p>
       )}
       {confirming && (

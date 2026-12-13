@@ -283,7 +283,8 @@ function PackStage({ now }: { now: number }) {
         const mine = live.filter((order) => order.buyerId === buyer.id)
         const status = statusOf(engine, `pack-${buyer.id}`, now, 1710 + index * 15, 45, ready)
         const pickup = mine.every((order) => order.fulfilment === 'pickup')
-        const allergens = [...new Set(mine.flatMap((order) => recipeById(order.recipeId)?.allergens ?? []))]
+        const allergens = [...new Set(mine.flatMap((order) => { const r = recipeById(order.recipeId); return [...(r?.allergens ?? []), ...(r?.contains ?? [])] }))]
+        const lines = [...mine.reduce((map, order) => map.set(order.recipeId, (map.get(order.recipeId) ?? 0) + order.meals), new Map<string, number>())]
         return (
           <Card key={buyer.id} highlight={buyer === firstOpen && ready}>
             <div className="flex items-start justify-between gap-2">
@@ -302,9 +303,9 @@ function PackStage({ now }: { now: number }) {
               )}
             </div>
             <ul className="mt-2 space-y-0.5 text-[15px] font-semibold">
-              {mine.map((order) => (
-                <li key={order.id}>
-                  {order.meals} × {recipeById(order.recipeId)?.shortName}
+              {lines.map(([recipeId, meals]) => (
+                <li key={recipeId}>
+                  {meals} × {recipeById(recipeId)?.shortName}
                 </li>
               ))}
             </ul>

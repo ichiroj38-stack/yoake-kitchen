@@ -36,6 +36,12 @@ function hash(text: string) {
   return h
 }
 
+/* How much of the 16:00 estimate usually survives to closing differs by item:
+   leafy greens and fish sell late, onions and potatoes rarely do. */
+const GROUP_REMAIN: Partial<Record<Group, number>> = {
+  leafy: 0.8, salmon: 0.85, bread: 0.93,
+}
+
 function historyKey(storeId: string, group: Group) {
   return `${storeId}|${group}`
 }
@@ -48,7 +54,8 @@ export function createEngine(): EngineState {
       const ratios = HISTORY_RATIOS.slice(shift).concat(HISTORY_RATIOS.slice(0, shift))
       history[historyKey(store.id, group)] = ratios.map((ratio, index) => {
         const preKg = 3 + ((index + shift) % 5)
-        return { preKg, confirmedKg: Math.round(preKg * ratio * 100) / 100 }
+        const factor = GROUP_REMAIN[group] ?? 1
+        return { preKg, confirmedKg: Math.round(preKg * Math.min(1, ratio * factor) * 100) / 100 }
       })
     }
   }
