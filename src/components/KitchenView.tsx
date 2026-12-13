@@ -222,7 +222,7 @@ function ReceiveStage({ now }: { now: number }) {
   const engine = useApp((state) => state.engine)
   const markStop = useApp((state) => state.markStop)
   const stops = pickupStops(engine)
-  const firstOpen = stops.find((stop) => statusOf(engine, `recv-${stop.id}`, now, stop.start + 30, 1, true) !== 'done')
+  const firstOpen = stops.find((stop) => statusOf(engine, `recv-${stop.id}`, now, stop.start + 30, 0, true) !== 'done')
 
   return (
     <div className="space-y-3">
@@ -235,7 +235,7 @@ function ReceiveStage({ now }: { now: number }) {
         const weighed = Math.round(declared * (SCALE[storeId] ?? 1) * 10) / 10
         const diff = declared ? weighed / declared - 1 : 0
         const ok = Math.abs(diff) <= TOLERANCE
-        const status = statusOf(engine, `recv-${stop.id}`, now, stop.start + 30, 1, true)
+        const status = statusOf(engine, `recv-${stop.id}`, now, stop.start + 30, 0, true)
         return (
           <Card key={stop.id} highlight={stop === firstOpen}>
             <div className="flex items-start justify-between gap-2">
