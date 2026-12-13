@@ -385,8 +385,6 @@ export function StoreView() {
               <p className="mt-1 text-muted">
                 {done.crates} crates ({done.chilled} chilled) · {formatKg(done.kg)} kg
               </p>
-              <p className="mt-3 text-xs text-muted">Handover code — the driver must show this</p>
-              <p className="font-display text-4xl tracking-[0.3em]">{done.code}</p>
             </div>
             <button
               type="button"
@@ -819,10 +817,6 @@ function HandoverTracker({ storeId }: { storeId: string }) {
             {h.crates ? `${h.crates} crates (${h.chilled} chilled) · ` : ''}
             {h.staff}
           </p>
-        </div>
-        <div className="text-right">
-          <p className="text-[10px] text-muted">Code</p>
-          <p className="font-display text-2xl tracking-widest">{h.code}</p>
         </div>
       </div>
       <ol className="mt-3 space-y-2">

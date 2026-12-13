@@ -16,7 +16,6 @@ import { formatGrams, formatYen } from '../format'
 import { useApp } from '../store'
 import type { EngineState, Recipe } from '../types'
 import { AppShell, embedded, useDemoStep } from './AppShell'
-import { deliveryCode } from '../routes'
 
 function missingFor(engine: EngineState, recipe: Recipe) {
   return recipe.needs
@@ -420,18 +419,8 @@ function Orders() {
   const allOrders = useApp((state) => state.engine.orders)
   const orders = allOrders.filter((order) => order.buyerId === buyerId)
   const steps = ['held', 'confirmed', 'cooked', 'delivered']
-  const delivering = orders.some((order) => order.status !== 'cancelled' && order.fulfilment !== 'pickup')
   return (
     <div className="space-y-3">
-      {delivering && (
-        <div className="flex items-center justify-between rounded-2xl bg-ink p-3 text-white">
-          <span className="text-sm">
-            Delivery code
-            <span className="block text-[11px] text-white/70">Give it to the driver at the drop-off</span>
-          </span>
-          <span className="font-display text-3xl tracking-[0.3em]">{deliveryCode(buyerId)}</span>
-        </div>
-      )}
       {orders.length === 0 && <p className="py-10 text-center text-sm text-muted">No orders yet.</p>}
       {orders.map((order) => {
         const recipe = recipeById(order.recipeId)
