@@ -1,4 +1,5 @@
 import { BuyerView } from './components/BuyerView'
+import { DriverView } from './components/DriverView'
 import { ImpactView } from './components/ImpactView'
 import { KitchenView } from './components/KitchenView'
 import { Showcase } from './components/Showcase'
@@ -10,6 +11,7 @@ export function App() {
   if (appPath === '/store') return <StoreView />
   if (appPath === '/order' || appPath === '/buyer') return <BuyerView />
   if (appPath === '/kitchen') return <KitchenView />
+  if (appPath === '/driver') return <DriverView />
   if (appPath === '/impact')
     return (
       <div className="min-h-dvh bg-cream p-4">

@@ -15,6 +15,7 @@ import { formatGrams, formatYen } from '../format'
 import { useApp } from '../store'
 import type { EngineState, Recipe } from '../types'
 import { AppShell, embedded } from './AppShell'
+import { deliveryCode } from '../routes'
 
 function missingFor(engine: EngineState, recipe: Recipe) {
   return recipe.needs
@@ -108,8 +109,8 @@ function Menu() {
     return { recipe, shown, status: cardStatus(engine, recipe.id, shown) }
   })
   const listed = dishes.filter((d) => category === 'all' || DISH_INFO[d.recipe.id]?.category === category)
-  const ready = listed.filter((d) => d.status === 'open')
-  const waiting = listed.filter((d) => d.status !== 'open')
+  const ready = engine.cutOffApplied ? [] : listed.filter((d) => d.status === 'open')
+  const waiting = engine.cutOffApplied ? [] : listed.filter((d) => d.status !== 'open')
 
   return (
     <div className="-mx-4 -mt-4 min-h-full bg-white px-4 pb-4 pt-3">
@@ -138,7 +139,11 @@ function Menu() {
 
       <h2 className="mt-3 text-lg font-bold">Ready to order</h2>
       <p className="text-xs text-muted">Cooked tonight from surplus at nearby stores · delivered 05:30–07:30</p>
-      {ready.length === 0 && <p className="mt-3 rounded-xl bg-cream px-3 py-4 text-center text-sm text-muted">Nothing unlocked yet.</p>}
+      {ready.length === 0 && (
+        <p className="mt-3 rounded-xl bg-cream px-3 py-4 text-center text-sm text-muted">
+          {engine.cutOffApplied ? 'Tonight’s menu is closed. Track your order in the Orders tab.' : 'Nothing unlocked yet.'}
+        </p>
+      )}
       <div className="mt-3 grid grid-cols-2 gap-3">
         {ready.map(({ recipe, shown }) => (
           <button
@@ -407,8 +412,18 @@ function Orders() {
   const allOrders = useApp((state) => state.engine.orders)
   const orders = allOrders.filter((order) => order.buyerId === buyerId)
   const steps = ['held', 'confirmed', 'cooked', 'delivered']
+  const delivering = orders.some((order) => order.status !== 'cancelled' && order.fulfilment !== 'pickup')
   return (
     <div className="space-y-3">
+      {delivering && (
+        <div className="flex items-center justify-between rounded-2xl bg-ink p-3 text-white">
+          <span className="text-sm">
+            Delivery code
+            <span className="block text-[11px] text-white/70">Give it to the driver at the drop-off</span>
+          </span>
+          <span className="font-display text-3xl tracking-[0.3em]">{deliveryCode(buyerId)}</span>
+        </div>
+      )}
       {orders.length === 0 && <p className="py-10 text-center text-sm text-muted">No orders yet.</p>}
       {orders.map((order) => {
         const recipe = recipeById(order.recipeId)

@@ -29,8 +29,22 @@ function must(result: Result): EngineState {
   return result.state
 }
 
+const DEMO_HANDOVER: Record<string, { method: 'driver' | 'truck'; slot: string; code: string }> = {
+  a: { method: 'driver', slot: '21:00–21:30', code: '4821' },
+  b: { method: 'truck', slot: '21:30–22:00', code: '3307' },
+  c: { method: 'driver', slot: '22:00–22:30', code: '9154' },
+  d: { method: 'driver', slot: '22:30–23:00', code: '2668' },
+}
+
 export function preRegisterStore(state: EngineState, storeId: string) {
-  return must(preRegisterMany(state, templateEntries(storeId)))
+  const entries = templateEntries(storeId)
+  const next = must(preRegisterMany(state, entries))
+  const plan = DEMO_HANDOVER[storeId]
+  if (!plan) return next
+  const kg = Math.round(entries.reduce((sum, entry) => sum + entry.preKg, 0) * 10) / 10
+  const chilled = Math.ceil(entries.filter((e) => ['chicken', 'pork', 'salmon'].includes(e.group)).reduce((sum, e) => sum + e.preKg, 0) / 8)
+  const crates = chilled + Math.ceil(entries.filter((e) => !['chicken', 'pork', 'salmon'].includes(e.group)).reduce((sum, e) => sum + e.preKg, 0) / 8)
+  return { ...next, handovers: { ...(next.handovers ?? {}), [storeId]: { ...plan, crates, chilled, staff: 'Night manager', kg } } }
 }
 
 function order(state: EngineState, buyerId: string, recipeId: string, meals: number) {
@@ -40,7 +54,7 @@ function order(state: EngineState, buyerId: string, recipeId: string, meals: num
 export function confirmNight(state: EngineState) {
   const timed = state.clock === '21:00' ? state : applyClock(state, '21:00')
   const cabbage = timed.lots.find((lot) => lot.storeId === 'b' && lot.group === 'cabbage')
-  if (!cabbage) throw new Error('Store B cabbage is not registered')
+  if (!cabbage) throw new Error('Suita store cabbage is not registered')
   let next = must(confirmLot(timed, cabbage.id, 1))
   const pending = next.lots.filter((lot) => lot.confirmedKg == null).map((lot) => ({ id: lot.id, preKg: lot.preKg }))
   for (const lot of pending) next = must(confirmLot(next, lot.id, lot.preKg))
@@ -62,7 +76,7 @@ function orderShown(state: EngineState, buyerId: string, recipeId: string) {
 
 export const DEMO: DemoStep[] = [
   {
-    caption: "16:00 — Store A pre-registers tonight's surplus. The live menu is about to appear.",
+    caption: "16:00 — Toyonaka store pre-registers tonight's surplus. The live menu is about to appear.",
     ms: 5500,
     role: 'store',
     storeId: 'a',
@@ -75,14 +89,14 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => engine,
   },
   {
-    caption: 'Store B pre-registers. Counts rise — potatoes, onions, and chicken are shared.',
+    caption: 'Suita store pre-registers. Counts rise — potatoes, onions, and chicken are shared.',
     ms: 5000,
     role: 'store',
     storeId: 'b',
     apply: (engine) => preRegisterStore(engine, 'b'),
   },
   {
-    caption: 'Store C pre-registers. Tomato risotto just became available.',
+    caption: 'Takatsuki store pre-registers. Tomato risotto just became available.',
     ms: 5500,
     role: 'store',
     storeId: 'c',
@@ -137,7 +151,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => orderShown(applyClock(engine, '19:30'), 'dorm', 'risotto'),
   },
   {
-    caption: '20:00 — Store D registers surplus. Tomato risotto comes back.',
+    caption: '20:00 — Amagasaki store registers surplus. Tomato risotto comes back.',
     ms: 5500,
     role: 'store',
     storeId: 'd',
@@ -151,7 +165,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => engine,
   },
   {
-    caption: "21:00 closing — Store B's cabbage comes in short. The engine reallocates from Store C.",
+    caption: "21:00 closing — the Suita store's cabbage comes in short. The engine reallocates from Takatsuki store.",
     ms: 7000,
     role: 'store',
     storeId: 'b',

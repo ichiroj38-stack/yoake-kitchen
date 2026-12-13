@@ -10,6 +10,7 @@ const PHONES = [
   { src: '/store?embed', title: 'Store app', who: 'Store staff register surplus' },
   { src: '/order?embed', title: 'Buyer app', who: 'Teams order tomorrow’s breakfast' },
   { src: '/kitchen?embed', title: 'Kitchen app', who: 'Hub kitchen cooks overnight' },
+  { src: '/driver?embed', title: 'Driver app', who: 'Collects at night, delivers at dawn' },
 ]
 
 const SPEEDS = [
@@ -39,7 +40,7 @@ export function Showcase() {
   useEffect(() => {
     const fit = () => {
       const byHeight = (window.innerHeight - 290) / PHONE_H
-      const byWidth = (window.innerWidth - 80) / (PHONE_W * 3)
+      const byWidth = (window.innerWidth - 100) / (PHONE_W * 4 + 60)
       setScale(Math.max(0.45, Math.min(1, byHeight, byWidth)))
     }
     fit()
@@ -60,7 +61,7 @@ export function Showcase() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="font-display text-2xl">Yoake Kitchen</h1>
-            <p className="text-sm text-cream/70">Tonight's supermarket surplus becomes tomorrow's breakfast — three apps, one live night.</p>
+            <p className="text-sm text-cream/70">Tonight's supermarket surplus becomes tomorrow's breakfast — four apps, one live night.</p>
           </div>
           <div className="flex items-end gap-4">
             <div className="text-right">
@@ -115,7 +116,7 @@ export function Showcase() {
         </div>
       </header>
 
-      <main className="mx-auto mt-4 flex max-w-[1300px] justify-center gap-6 px-6">
+      <main className="mx-auto mt-4 flex max-w-[1700px] justify-center gap-4 px-4">
         {PHONES.map((phone) => (
           <figure key={phone.src} className="flex flex-col items-center">
             <figcaption className="mb-2 text-center">

@@ -85,11 +85,11 @@ export function phaseBlurb(clock: ClockId) {
 }
 
 export const STORES: Store[] = [
-  { id: 'a', name: 'Store A – Toyonaka', shortName: 'Store A', isHub: false },
-  { id: 'b', name: 'Store B – Suita', shortName: 'Store B', isHub: false },
-  { id: 'c', name: 'Store C – Sakai', shortName: 'Store C', isHub: false },
-  { id: 'd', name: 'Store D – Amagasaki', shortName: 'Store D', isHub: false },
-  { id: 'hub', name: 'Hub – Sakai Main (kitchen)', shortName: 'Hub', isHub: true },
+  { id: 'a', name: 'Yamabuki Toyonaka', shortName: 'Toyonaka store', isHub: false, address: '1-4 Hotarugaike, Toyonaka · back door on the north side' },
+  { id: 'b', name: 'Yamabuki Suita', shortName: 'Suita store', isHub: false, address: '2-9 Esaka-cho, Suita · loading bay 2' },
+  { id: 'c', name: 'Yamabuki Takatsuki', shortName: 'Takatsuki store', isHub: false, address: '3-1 Joshi-cho, Takatsuki · staff entrance' },
+  { id: 'd', name: 'Yamabuki Amagasaki', shortName: 'Amagasaki store', isHub: false, address: '5-7 Shioe, Amagasaki · back door by the car park' },
+  { id: 'hub', name: 'Yamabuki Sakai Main (hub kitchen)', shortName: 'Sakai hub', isHub: true, address: '1-1 Mikuni-ga-oka, Sakai · kitchen dock' },
 ]
 
 export const BUYERS: Buyer[] = [
@@ -546,3 +546,16 @@ export const PAYMENTS = [
   { id: 'card' as const, label: 'Company card •••• 4242', detail: 'Held now, charged at 22:00 only if we can cook it' },
   { id: 'invoice' as const, label: 'Monthly invoice', detail: 'For registered companies · billed at month end' },
 ]
+
+/* ---------- Store handover (supply side) ---------- */
+
+export const HANDOVER_METHODS = [
+  { id: 'driver' as const, label: 'Driver collects from our back door', detail: 'Gig driver with a cold box · you hand over and show the code' },
+  { id: 'truck' as const, label: 'On our own return truck', detail: 'Goes with tonight\'s return run · drops at Hub Sakai on the way' },
+]
+
+export const HANDOVER_SLOTS = ['21:00–21:30', '21:30–22:00', '22:00–22:30', '22:30–23:00']
+
+export const CHILLED_GROUPS = ['chicken', 'pork', 'salmon']
+
+export const KG_PER_CRATE = 8

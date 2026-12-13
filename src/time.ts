@@ -96,6 +96,13 @@ export function countdownFor(role: Role, now: number): Countdown {
     if (now < 1890) return cd('On the way · arrives by', 1890, now)
     return cd('Delivered', null, now)
   }
+  if (role === 'driver') {
+    if (now < 1260) return cd('Pickup run starts', 1260, now)
+    if (now < 1380) return cd('Last pickup due', 1380, now)
+    if (now < 1770) return cd('Delivery run starts', 1770, now)
+    if (now < 1890) return cd('Last drop due', 1890, now)
+    return cd('Shift done', null, now)
+  }
   if (now < 1320) return cd('Orders lock', 1320, now)
   if (now < 1380) return cd('Ingredients arriving · cooking starts', 1380, now)
   if (now < 1680) return cd('Cooking · finish by', 1680, now)

@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { BUYERS, GROUP_TITLE, RECIPES, catalogFor, recipeById, storeById } from '../data'
+import { BUYERS, GROUP_TITLE, RECIPES, STORES, catalogFor, recipeById, storeById } from '../data'
+import { dropStops, pickupStops, stopStatus } from '../routes'
 import { impactStats } from '../engine'
 import { formatGrams, formatKg } from '../format'
 import { useApp } from '../store'
 import type { Group } from '../types'
-import { AppShell } from './AppShell'
+import { AppShell, useNow } from './AppShell'
 
 /** Kitchen app: watches orders come in, then turns them into a pick list and cooking plan. */
 export function KitchenView() {
   const engine = useApp((state) => state.engine)
-  const [tab, setTab] = useState<'orders' | 'prep' | 'checkin'>('orders')
+  const now = useNow()
+  const [tab, setTab] = useState<'orders' | 'prep' | 'checkin' | 'dispatch'>('orders')
   const active = engine.orders.filter((order) => order.status !== 'cancelled')
   const locked = engine.cutOffApplied
   const totalMeals = active.reduce((sum, order) => sum + order.meals, 0)
@@ -42,9 +44,10 @@ export function KitchenView() {
         { id: 'orders', label: 'Orders', icon: '🧾', badge: active.length },
         { id: 'prep', label: 'Pickup & prep', icon: '🔪' },
         { id: 'checkin', label: 'Check-in', icon: '⚖️' },
+        { id: 'dispatch', label: 'Dispatch', icon: '🚐' },
       ]}
       active={tab}
-      onTab={(id) => setTab(id as 'orders' | 'prep' | 'checkin')}
+      onTab={(id) => setTab(id as 'orders' | 'prep' | 'checkin' | 'dispatch')}
     >
       <div className="mb-3 grid grid-cols-2 gap-2">
         <div className="rounded-2xl bg-paper p-3 shadow-sm">
@@ -94,7 +97,42 @@ export function KitchenView() {
 
       {tab === 'prep' && (
         <div className="space-y-3">
-          <p className="text-xs text-muted">Pick list by store. The driver collects 21:00–23:00 and brings it to this kitchen.</p>
+          <p className="text-sm font-bold">All stores tonight</p>
+          <ul className="divide-y divide-line rounded-2xl bg-paper px-3 shadow-sm">
+            {STORES.filter((store) => !store.isHub).map((store) => {
+              const lots = engine.lots.filter((lot) => lot.storeId === store.id)
+              const h = engine.handovers?.[store.id]
+              const stop = pickupStops(engine).find((row) => row.id === `pick-${store.id}`)
+              const status = stop ? stopStatus(engine, stop, now) : 'upcoming'
+              const label =
+                lots.length === 0
+                  ? ['No surplus yet', 'bg-line text-muted']
+                  : now >= 1380
+                    ? ['Checked in', 'bg-matcha text-white']
+                    : status === 'done'
+                      ? ['Collected · on the way', 'bg-[#06c167] text-white']
+                      : status === 'arrived'
+                        ? ['Driver at store', 'bg-gold']
+                        : h
+                          ? ['Supply confirmed', 'bg-night text-cream']
+                          : ['Registered · not confirmed', 'bg-cream text-persimmon']
+              return (
+                <li key={store.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                  <span className="min-w-0">
+                    <b>{store.shortName}</b>
+                    <span className="block truncate text-[11px] text-muted">
+                      {lots.length === 0
+                        ? '—'
+                        : `${h?.slot ?? 'slot not set'} · ${h ? (h.method === 'driver' ? 'driver' : 'own truck') : ''} ${h ? `${h.crates} crates` : `${lots.length} items`}`}
+                    </span>
+                  </span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${label[1]}`}>{label[0]}</span>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="pt-1 text-sm font-bold">Pick list by store</p>
+          <p className="text-xs text-muted">Only what buyers ordered is cooked. The rest goes to the feed recycler.</p>
           {stores.length === 0 && <p className="text-sm text-muted">Nothing reserved yet.</p>}
           {stores.map((storeId) => (
             <div key={storeId} className="rounded-2xl bg-paper p-3 shadow-sm">
@@ -124,6 +162,29 @@ export function KitchenView() {
         </div>
       )}
       {tab === 'checkin' && <CheckIn />}
+      {tab === 'dispatch' && (
+        <div className="space-y-2">
+          <p className="text-sm font-bold">Morning dispatch · cold van leaves 05:30</p>
+          {!engine.cookedApplied && <p className="text-xs text-muted">Boxes are packed per buyer after cooking. The driver app shows the route.</p>}
+          {dropStops(engine).map((stop) => {
+            const status = stopStatus(engine, stop, now)
+            return (
+              <div key={stop.id} className="flex items-center justify-between rounded-2xl bg-paper p-3 text-sm shadow-sm">
+                <span className="min-w-0">
+                  <b>{stop.window}</b> · {stop.place}
+                  <span className="block truncate text-[11px] text-muted">{stop.lines.join(' · ')}</span>
+                </span>
+                <span className="shrink-0 text-xs font-semibold">
+                  {!engine.cookedApplied ? 'cooking' : status === 'done' ? '✓ delivered' : status === 'arrived' ? 'at door' : 'packed'}
+                </span>
+              </div>
+            )
+          })}
+          {engine.orders.some((order) => order.status !== 'cancelled' && order.fulfilment === 'pickup') && (
+            <p className="text-xs text-muted">Collect-at-hub orders wait at the kitchen dock from 07:00.</p>
+          )}
+        </div>
+      )}
     </AppShell>
   )
 }

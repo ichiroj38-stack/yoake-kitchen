@@ -20,6 +20,7 @@ const ACCENT: Record<Role, string> = {
   store: '#215c43',
   buyer: '#e15b2a',
   kitchen: '#141c2b',
+  driver: '#2b4a7a',
   impact: '#d7a441',
 }
 

@@ -43,7 +43,7 @@ const duration = demoDurationMs()
 assert.ok(duration >= 60_000 && duration <= 90_000, `demo is ${duration}ms`)
 
 const story = DEMO.map((step) => step.caption).join('\n')
-for (const phrase of ['Store A', '30', '40', 'Ginger pork', 'sells out', 'Store D', 'Store C', '22:00', '07:30']) {
+for (const phrase of ['Toyonaka store', '30', '40', 'Ginger pork', 'sells out', 'Amagasaki store', 'Takatsuki store', '22:00', '07:30']) {
   assert.ok(story.includes(phrase), phrase)
 }
 
@@ -112,7 +112,7 @@ assert.equal(
   closing.orders.every((order) => order.status !== 'cancelled'),
   true,
 )
-assert.match(closing.banner ?? '', /600 g from Store C/)
+assert.match(closing.banner ?? '', /600 g from Takatsuki store/)
 const cabbage = closing.lots.find((lot) => lot.storeId === 'b' && lot.group === 'cabbage')
 assert.equal(cabbage?.confirmedKg, 1)
 const forecast = ratioSeries(closing, 'b', 'cabbage')

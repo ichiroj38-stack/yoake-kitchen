@@ -2,20 +2,24 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   CATALOG,
   CATEGORIES,
-  COOKING_DATE,
   INCINERATION_YEN_PER_KG,
   STORES,
   catalogFor,
   expiryFor,
+  CHILLED_GROUPS,
+  HANDOVER_METHODS,
+  HANDOVER_SLOTS,
+  KG_PER_CRATE,
   templateEntries,
   type CatalogItem,
   type Category,
 } from '../data'
 import { canRegister, forecastCopy, sellableGrams, storeRegisteredKg } from '../engine'
 import { formatDate, formatKg, formatYen } from '../format'
+import { fmtMinute } from '../time'
 import { useApp } from '../store'
-import { AppShell, embedded } from './AppShell'
-import type { Group, RegisterInput, SurplusLot } from '../types'
+import { AppShell, embedded, useNow } from './AppShell'
+import type { Group, Handover, RegisterInput, SurplusLot } from '../types'
 
 interface DraftLine {
   key: string
@@ -89,12 +93,20 @@ export function StoreView() {
   const [open, setOpen] = useState<Group | null>(null)
   const [draft, setDraft] = useState<DraftLine[]>([])
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const [reviewing, setReviewing] = useState(false)
+  const [done, setDone] = useState<Handover | null>(null)
 
   useEffect(() => {
     setDraft([])
     setOpen(null)
     setMessage(null)
   }, [storeId])
+
+  // A store app is signed in to one store. ?store=b opens another store's app.
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('store')
+    if (fromUrl && STORES.some((row) => row.id === fromUrl)) setSelectedStore(fromUrl)
+  }, [setSelectedStore])
 
   // In the side-by-side video page, follow whichever store registered last.
   const lastStore = engine.lots[engine.lots.length - 1]?.storeId
@@ -113,7 +125,7 @@ export function StoreView() {
   const registerOpen = canRegister(engine)
   const items = CATALOG.filter((item) => category === 'all' || item.category === category)
 
-  function submit() {
+  function submit(handover: Handover) {
     if (draft.length === 0) return
     const merged = new Map<Group, RegisterInput>()
     for (const line of draft) {
@@ -132,36 +144,27 @@ export function StoreView() {
       })
     }
     const entries = [...merged.values()]
-    const error = registerMany(entries)
-    if (error) {
-      setMessage({ ok: false, text: error })
-      return
-    }
-    setMessage({ ok: true, text: `Sent ${entries.length} ${entries.length === 1 ? 'item' : 'items'} · ${formatKg(draftKg)} kg. Buyers see it now.` })
+    const error = registerMany(entries, handover)
+    if (error) return error
+    setMessage({ ok: true, text: `Confirmed ${entries.length} ${entries.length === 1 ? 'item' : 'items'} · ${formatKg(draftKg)} kg. Buyers can order it now.` })
     setDraft([])
     setOpen(null)
+    return null
   }
 
-  const storeSelect = (
-    <select
-      className="mt-2 w-full rounded-xl border-0 bg-white/15 px-3 py-2 text-sm font-semibold text-white"
-      value={storeId}
-      disabled={demoRunning}
-      onChange={(event) => setSelectedStore(event.target.value)}
-    >
-      {STORES.map((item) => (
-        <option key={item.id} value={item.id} className="text-ink">
-          {item.name}
-        </option>
-      ))}
-    </select>
+  const store = STORES.find((row) => row.id === storeId)
+  const storeHeader = (
+    <div className="mt-2 rounded-xl bg-white/15 px-3 py-2">
+      <p className="text-sm font-semibold">{store?.name}</p>
+      <p className="text-[11px] text-white/75">Signed in as night manager · handover at {store?.address}</p>
+    </div>
   )
 
   return (
     <AppShell
       role="store"
       appName="Yoake for Stores"
-      top={storeSelect}
+      top={storeHeader}
       tabs={[
         { id: 'add', label: 'Add surplus', icon: '＋' },
         { id: 'sent', label: 'Sent tonight', icon: '📦', badge: lots.length },
@@ -292,10 +295,10 @@ export function StoreView() {
                   type="button"
                   data-testid="send-surplus"
                   disabled={demoRunning || draft.length === 0}
-                  onClick={submit}
-                  className="mt-2 min-h-12 w-full rounded-full bg-persimmon font-semibold text-white disabled:opacity-40"
+                  onClick={() => setReviewing(true)}
+                  className="mt-2 min-h-12 w-full rounded-full bg-ink font-semibold text-white disabled:opacity-40"
                 >
-                  Send {draft.length || ''} {draft.length === 1 ? 'item' : 'items'} · {formatKg(draftKg)} kg
+                  Next: handover · {formatKg(draftKg)} kg
                 </button>
                 {message && <p className={`mt-2 text-xs font-semibold ${message.ok ? 'text-matcha' : 'text-persimmon'}`}>{message.text}</p>}
               </div>
@@ -308,8 +311,54 @@ export function StoreView() {
         </div>
       )}
 
+      {reviewing && (
+        <ConfirmSheet
+          draft={draft}
+          storeId={storeId}
+          existing={engine.handovers?.[storeId]}
+          onClose={() => setReviewing(false)}
+          onConfirm={(handover) => {
+            const error = submit(handover)
+            if (error) return error
+            setReviewing(false)
+            setDone(engine.handovers?.[storeId] ? { ...handover, code: engine.handovers[storeId].code } : handover)
+            return null
+          }}
+        />
+      )}
+      {done && (
+        <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={() => setDone(null)}>
+          <div className="rise mx-auto w-full max-w-[440px] rounded-t-3xl bg-white p-5 text-center" onClick={(event) => event.stopPropagation()}>
+            <p className="text-4xl">✓</p>
+            <h3 className="mt-1 text-xl font-bold">Supply confirmed</h3>
+            <p className="mt-1 text-sm text-muted">Buyers can order dishes from it now. Keep it on the shelf until handover.</p>
+            <div className="mt-4 rounded-2xl bg-cream p-3 text-sm">
+              <p>
+                {done.method === 'driver' ? 'Driver at the back door' : 'Your return truck'} · <b>{done.slot}</b>
+              </p>
+              <p className="mt-1 text-muted">
+                {done.crates} crates ({done.chilled} chilled) · {formatKg(done.kg)} kg
+              </p>
+              <p className="mt-3 text-xs text-muted">Handover code — the driver must show this</p>
+              <p className="font-display text-4xl tracking-[0.3em]">{done.code}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setDone(null)
+                setTab('sent')
+              }}
+              className="mt-4 min-h-12 w-full rounded-full bg-ink font-semibold text-white"
+            >
+              Track handover
+            </button>
+          </div>
+        </div>
+      )}
+
       {tab === 'sent' && (
         <div className="space-y-3">
+          <HandoverTracker storeId={storeId} />
           <div className="rounded-2xl bg-night p-4 text-cream">
             <p className="text-[11px] uppercase tracking-wide text-cream/70">Sent tonight</p>
             <p className="font-display text-3xl">{formatKg(registeredKg)} kg</p>
@@ -331,15 +380,19 @@ export function StoreView() {
 }
 
 function ItemEditor({ item, storeId, onAdd }: { item: CatalogItem; storeId: string; onAdd: (line: DraftLine) => void }) {
+  const countUnits = item.units.filter((u) => u.id !== 'kg')
+  const units = [...countUnits, item.units.find((u) => u.id === 'kg') ?? item.units[0]]
+  const chilled = CHILLED_GROUPS.includes(item.group)
   const [variety, setVariety] = useState(item.varieties[0])
-  const [unitId, setUnitId] = useState(item.units[1]?.id ?? 'kg')
+  const [unitId, setUnitId] = useState(countUnits[0]?.id ?? 'kg')
   const [qty, setQty] = useState(1)
-  const [expiry, setExpiry] = useState(COOKING_DATE)
-  const [expirySource, setExpirySource] = useState<'label' | 'manual'>('manual')
+  const [expiry, setExpiry] = useState(expiryFor(storeId, item.group))
+  const [expirySource, setExpirySource] = useState<'label' | 'manual'>(chilled ? 'manual' : 'label')
+  const [scanned, setScanned] = useState<string | null>(null)
   const [scanning, setScanning] = useState(false)
   const [photo, setPhoto] = useState<string | undefined>()
   const [photoError, setPhotoError] = useState<string | null>(null)
-  const unit = item.units.find((u) => u.id === unitId) ?? item.units[0]
+  const unit = units.find((u) => u.id === unitId) ?? units[0]
   const step = unit.id === 'kg' ? 0.5 : 1
   const kg = useMemo(() => Math.round(qty * unit.kg * 100) / 100, [qty, unit])
   const quick = unit.id === 'kg' ? [1, 2, 5, 10] : [1, 3, 5, 10]
@@ -358,23 +411,43 @@ function ItemEditor({ item, storeId, onAdd }: { item: CatalogItem; storeId: stri
         </div>
       </div>
 
-      <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Type</p>
+      <button
+        type="button"
+        onClick={() => {
+          setScanning(true)
+          setTimeout(() => {
+            const template = templateEntries(storeId).find((entry) => entry.group === item.group)
+            const match = item.varieties.find((v) => template?.itemName.toLowerCase().includes(v.name.toLowerCase())) ?? item.varieties[0]
+            setVariety(match)
+            setUnitId(countUnits[0]?.id ?? 'kg')
+            setScanned(`${match.name} ${item.name.toLowerCase()} · ${countUnits[0]?.label ?? 'kg'}`)
+            setScanning(false)
+          }, 600)
+        }}
+        className="mt-3 flex w-full items-center justify-between rounded-xl bg-night px-3 py-2.5 text-sm font-semibold text-cream"
+      >
+        <span>{scanning ? 'Reading…' : scanned ? `✓ ${scanned}` : 'Scan one pack to identify it'}</span>
+        <span aria-hidden>▦</span>
+      </button>
+      <p className="mt-1 text-[11px] text-muted">The shelf barcode tells us the product and pack size. Or choose below.</p>
+
+      <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted">Type</p>
       <div className="mt-1 flex flex-wrap gap-2">
         {item.varieties.map((v) => (
           <button
             key={v.code}
             type="button"
             onClick={() => setVariety(v)}
-            className={`rounded-full px-3 py-1.5 text-sm ${variety.code === v.code ? 'bg-night text-cream' : 'bg-paper'}`}
+            className={`rounded-full px-3 py-1.5 text-sm ${variety.code === v.code ? 'bg-night text-cream' : 'bg-white'}`}
           >
             {v.name}
           </button>
         ))}
       </div>
 
-      <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">How much</p>
+      <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">How many are left on the shelf</p>
       <div className="mt-1 flex flex-wrap gap-2">
-        {item.units.map((u) => (
+        {units.map((u) => (
           <button
             key={u.id}
             type="button"
@@ -382,18 +455,18 @@ function ItemEditor({ item, storeId, onAdd }: { item: CatalogItem; storeId: stri
               setUnitId(u.id)
               setQty(u.id === 'kg' ? Math.max(0.5, Math.round(kg * 2) / 2) : Math.max(1, Math.round(kg / u.kg)))
             }}
-            className={`rounded-full px-3 py-1.5 text-sm ${unitId === u.id ? 'bg-matcha text-white' : 'bg-paper'}`}
+            className={`rounded-full px-3 py-1.5 text-sm ${unitId === u.id ? 'bg-matcha text-white' : 'bg-white'}`}
           >
-            {u.label}
+            {u.id === 'kg' ? 'kg (loose, weighed)' : u.label}
           </button>
         ))}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button type="button" className="h-11 w-11 rounded-full bg-paper text-xl" onClick={() => setQty((q) => Math.max(step, Math.round((q - step) * 10) / 10))}>
+        <button type="button" className="h-11 w-11 rounded-full bg-white text-xl" onClick={() => setQty((q) => Math.max(step, Math.round((q - step) * 10) / 10))}>
           −
         </button>
         <input
-          className="h-11 w-20 rounded-xl border border-line bg-paper text-center text-lg font-semibold"
+          className="h-11 w-20 rounded-xl border border-line bg-white text-center text-lg font-semibold"
           type="number"
           inputMode="decimal"
           min={step}
@@ -402,36 +475,29 @@ function ItemEditor({ item, storeId, onAdd }: { item: CatalogItem; storeId: stri
           aria-label={`${item.name} amount in ${unit.label}`}
           onChange={(event) => setQty(Math.max(0, Number(event.target.value)))}
         />
-        <button type="button" className="h-11 w-11 rounded-full bg-paper text-xl" onClick={() => setQty((q) => Math.round((q + step) * 10) / 10)}>
+        <button type="button" className="h-11 w-11 rounded-full bg-white text-xl" onClick={() => setQty((q) => Math.round((q + step) * 10) / 10)}>
           +
         </button>
         {quick.map((n) => (
-          <button key={n} type="button" onClick={() => setQty(n)} className="h-9 rounded-full bg-paper px-3 text-sm">
+          <button key={n} type="button" onClick={() => setQty(n)} className="h-9 rounded-full bg-white px-3 text-sm">
             {n}
           </button>
         ))}
         <span className="ml-auto text-sm text-muted">
-          = <b className="text-lg text-ink tabular-nums">{formatKg(kg)} kg</b>
+          ≈ <b className="text-lg text-ink tabular-nums">{formatKg(kg)} kg</b>
         </span>
       </div>
+      <p className="mt-1 text-[11px] text-muted">Count packs, no scale needed. The kitchen weighs everything on arrival.</p>
 
       <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Use by</p>
-      <button
-        type="button"
-        onClick={() => {
-          setScanning(true)
-          setTimeout(() => {
-            setExpiry(expiryFor(storeId, item.group))
-            setExpirySource('label')
-            setScanning(false)
-          }, 700)
-        }}
-        className="mt-1 flex w-full items-center justify-between rounded-xl bg-night px-3 py-2.5 text-sm font-semibold text-cream"
-      >
-        <span>{scanning ? 'Reading the label…' : expirySource === 'label' ? `✓ Label read: use by ${formatDate(expiry)}` : 'Scan the shelf label barcode'}</span>
-        <span aria-hidden>▦</span>
-      </button>
-      <p className="mt-1 text-[11px] text-muted">The date comes from the store's own label data, not from typing. Or pick by hand:</p>
+      {chilled ? (
+        <p className="mt-1 text-[11px] text-muted">Meat and fish: copy the earliest date printed on the packs.</p>
+      ) : (
+        <p className="mt-1 text-[11px] text-muted">
+          {item.category === 'bakery' ? 'Bakery' : 'Produce'} uses the standard shelf life: <b>{formatDate(expiryFor(storeId, item.group))}</b>. Change it only if
+          it looks worse.
+        </p>
+      )}
       <div className="mt-1 flex flex-wrap gap-2">
         {EXPIRY_CHOICES.map((choice) => (
           <button
@@ -439,9 +505,9 @@ function ItemEditor({ item, storeId, onAdd }: { item: CatalogItem; storeId: stri
             type="button"
             onClick={() => {
               setExpiry(choice.iso)
-              setExpirySource('manual')
+              setExpirySource(chilled ? 'label' : 'manual')
             }}
-            className={`rounded-full px-3 py-1.5 text-sm ${expiry === choice.iso ? 'bg-night text-cream' : 'bg-paper'}`}
+            className={`rounded-full px-3 py-1.5 text-sm ${expiry === choice.iso ? 'bg-night text-cream' : 'bg-white'}`}
           >
             {choice.label}
           </button>
@@ -524,9 +590,9 @@ function LotCard({ lot }: { lot: SurplusLot }) {
           <p className="text-xs text-muted">
             {lot.sku ?? item.code} · use by {formatDate(lot.expiry)}{' '}
             {lot.expirySource === 'manual' ? (
-              <span className="text-persimmon">· typed, kitchen will check</span>
+              <span className="text-persimmon">· date changed by staff, kitchen checks</span>
             ) : (
-              <span className="text-matcha">· from label ✓</span>
+              <span className="text-matcha">· date checked ✓</span>
             )}
           </p>
         </div>
@@ -561,5 +627,182 @@ function LotCard({ lot }: { lot: SurplusLot }) {
       <p className="mt-2 text-xs leading-relaxed text-muted">{forecastCopy(engine, lot.storeId, lot.group)}</p>
       {error && <p className="mt-1 text-sm font-semibold text-persimmon">{error}</p>}
     </article>
+  )
+}
+
+function ConfirmSheet({
+  draft,
+  storeId,
+  existing,
+  onClose,
+  onConfirm,
+}: {
+  draft: DraftLine[]
+  storeId: string
+  existing?: Handover
+  onClose: () => void
+  onConfirm: (handover: Handover) => string | null
+}) {
+  const [method, setMethod] = useState<Handover['method']>(existing?.method ?? 'driver')
+  const [slot, setSlot] = useState(existing?.slot ?? HANDOVER_SLOTS[0])
+  const [staff, setStaff] = useState(existing?.staff ?? 'Night manager')
+  const [error, setError] = useState<string | null>(null)
+  const kg = draft.reduce((sum, line) => sum + line.kg, 0)
+  const chilledKg = draft.filter((line) => CHILLED_GROUPS.includes(line.group)).reduce((sum, line) => sum + line.kg, 0)
+  const chilled = Math.ceil(chilledKg / KG_PER_CRATE)
+  const crates = chilled + Math.ceil((kg - chilledKg) / KG_PER_CRATE)
+  const store = STORES.find((row) => row.id === storeId)
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={onClose}>
+      <div
+        className="rise mx-auto max-h-[92dvh] w-full max-w-[440px] overflow-y-auto rounded-t-3xl bg-white p-4"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-center justify-between">
+          <h3 className="text-xl font-bold">Confirm tonight's supply</h3>
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-cream">
+            ×
+          </button>
+        </div>
+        <p className="text-xs text-muted">{store?.name} → Hub Sakai kitchen</p>
+
+        <h4 className="mt-4 text-sm font-bold">1. Quantities</h4>
+        <ul className="mt-1 divide-y divide-line rounded-2xl border border-line px-3">
+          {draft.map((line) => {
+            const item = catalogFor(line.group)
+            return (
+              <li key={line.key} className="flex items-center justify-between py-2 text-sm">
+                <span>
+                  {item.icon} {item.name} · {line.varietyName}
+                  {CHILLED_GROUPS.includes(line.group) && <span className="ml-1 text-[10px] text-[#2a6fb0]">❄ chilled</span>}
+                </span>
+                <span className="font-semibold tabular-nums">{formatKg(line.kg)} kg</span>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="mt-1 text-[11px] text-muted">An estimate is fine. You confirm the real weight at 21:00 closing.</p>
+
+        <h4 className="mt-4 text-sm font-bold">2. How it gets to the kitchen</h4>
+        <div className="mt-1 divide-y divide-line rounded-2xl border border-line">
+          {HANDOVER_METHODS.map((option) => (
+            <label key={option.id} className="flex cursor-pointer items-start gap-3 px-3 py-2.5">
+              <input type="radio" className="mt-1 accent-black" checked={method === option.id} onChange={() => setMethod(option.id)} />
+              <span>
+                <span className="block text-sm font-semibold">{option.label}</span>
+                <span className="block text-xs text-muted">{option.detail}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+
+        <h4 className="mt-4 text-sm font-bold">3. Handover time</h4>
+        <div className="mt-1 grid grid-cols-2 gap-2">
+          {HANDOVER_SLOTS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => setSlot(option)}
+              className={`rounded-xl border px-3 py-2 text-sm font-semibold ${slot === option ? 'border-ink bg-ink text-white' : 'border-line'}`}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1 text-[11px] text-muted">After your 21:00 closing count. The kitchen starts cooking at 23:00.</p>
+
+        <h4 className="mt-4 text-sm font-bold">4. Packing</h4>
+        <div className="mt-1 rounded-2xl bg-cream p-3 text-sm">
+          <p>
+            <b>{crates}</b> crates · {chilled} of them chilled (meat & fish, keep at 10°C or below)
+          </p>
+          <p className="mt-1 text-xs text-muted">Use the blue Yoake crates. One crate holds about {KG_PER_CRATE} kg. Labels print from the Sent tab.</p>
+        </div>
+        <label className="mt-3 block text-sm font-bold">
+          5. Who hands it over
+          <input value={staff} onChange={(event) => setStaff(event.target.value)} className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-base font-normal" />
+        </label>
+
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <span>Total</span>
+          <span className="font-bold">
+            {draft.length} items · {formatKg(kg)} kg
+          </span>
+        </div>
+        {error && <p className="mt-2 text-sm font-semibold text-persimmon">{error}</p>}
+        <button
+          type="button"
+          data-testid="confirm-supply"
+          onClick={() => {
+            const code = String(1000 + Math.floor(Math.random() * 9000))
+            setError(onConfirm({ method, slot, crates, chilled, staff: staff.trim() || 'Store staff', code, kg: Math.round(kg * 10) / 10 }))
+          }}
+          className="mt-3 min-h-12 w-full rounded-full bg-persimmon font-semibold text-white"
+        >
+          Confirm supply · {formatKg(kg)} kg
+        </button>
+        <p className="mt-2 text-center text-[11px] text-muted">Once confirmed, buyers can order dishes made from it.</p>
+      </div>
+    </div>
+  )
+}
+
+function slotStart(slot: string) {
+  const [h, m] = slot.split('–')[0].split(':').map(Number)
+  return h * 60 + m
+}
+
+/** Uber-style status for the store: what happens next with tonight's crates. */
+function HandoverTracker({ storeId }: { storeId: string }) {
+  const engine = useApp((state) => state.engine)
+  const now = useNow()
+  const handover = engine.handovers?.[storeId]
+  const hasLots = engine.lots.some((lot) => lot.storeId === storeId)
+  if (!hasLots) return null
+  const h = handover ?? { method: 'driver', slot: '21:00–21:30', crates: 0, chilled: 0, staff: 'Store staff', code: '—', kg: 0 }
+  const start = slotStart(h.slot)
+  const steps = [
+    { label: 'Supply confirmed', at: 0 },
+    { label: 'Closing count (weigh)', at: 1260 },
+    { label: h.method === 'driver' ? 'Driver arriving' : 'Loading the truck', at: Math.max(start, 1261) },
+    { label: 'Handed over', at: start + 30 },
+    { label: 'Checked in at the kitchen', at: 1380 },
+  ]
+  const current = steps.filter((step) => now >= step.at).length - 1
+  return (
+    <div className="rounded-2xl bg-white p-3 shadow-sm">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-xs text-muted">Handover</p>
+          <p className="font-bold">
+            {h.method === 'driver' ? 'Driver pickup' : 'Return truck'} · {h.slot}
+          </p>
+          <p className="text-xs text-muted">
+            {h.crates ? `${h.crates} crates (${h.chilled} chilled) · ` : ''}
+            {h.staff}
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="text-[10px] text-muted">Code</p>
+          <p className="font-display text-2xl tracking-widest">{h.code}</p>
+        </div>
+      </div>
+      <ol className="mt-3 space-y-2">
+        {steps.map((step, index) => (
+          <li key={step.label} className="flex items-center gap-2 text-sm">
+            <span
+              className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] ${
+                index < current ? 'bg-[#06c167] text-white' : index === current ? 'live-dot bg-ink text-white' : 'bg-line'
+              }`}
+            >
+              {index < current ? '✓' : ''}
+            </span>
+            <span className={index <= current ? 'font-semibold' : 'text-muted'}>{step.label}</span>
+            {step.at > 0 && <span className="ml-auto text-xs text-muted tabular-nums">{fmtMinute(step.at)}</span>}
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }

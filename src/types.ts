@@ -20,7 +20,7 @@ export type ClockId =
   | '04:00'
   | '07:30'
 
-export type Role = 'store' | 'buyer' | 'kitchen' | 'impact'
+export type Role = 'store' | 'buyer' | 'kitchen' | 'driver' | 'impact'
 
 export type OrderStatus = 'held' | 'confirmed' | 'cancelled' | 'cooked' | 'delivered'
 export type PaymentStatus = 'authorized' | 'captured' | 'released'
@@ -31,6 +31,7 @@ export interface Store {
   name: string
   shortName: string
   isHub: boolean
+  address: string
 }
 
 export interface SurplusLot {
@@ -123,7 +124,20 @@ export interface Tick {
   grams: Record<string, number>
 }
 
+export interface Handover {
+  method: 'driver' | 'truck'
+  slot: string
+  crates: number
+  chilled: number
+  staff: string
+  code: string
+  kg: number
+}
+
 export interface EngineState {
+  handovers?: Record<string, Handover>
+  /** Driver app progress per stop id: 'arrived' or 'done'. */
+  driverLog?: Record<string, 'arrived' | 'done'>
   timeline: Timeline
   ticks: Tick[]
   clock: ClockId

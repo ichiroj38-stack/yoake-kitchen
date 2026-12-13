@@ -5,7 +5,7 @@ import { alignToPhase, needsPhase, nowMinute, withMinute } from './time'
 import { DEMO } from './demo'
 import { applyClock, placeOrders, preRegister, preRegisterMany, confirmLot, rawMeals, shownMeals, type Result } from './engine'
 import { createEngine } from './engine'
-import type { ClockId, EngineState, Group, RegisterInput, Role } from './types'
+import type { ClockId, EngineState, Group, Handover, RegisterInput, Role } from './types'
 
 export interface ScheduledLine extends RegisterInput {
   date: string
@@ -42,10 +42,11 @@ interface Data {
 }
 
 interface Actions {
+  markStop: (stopId: string, status: 'arrived' | 'done') => void
   setCheckout: (patch: Partial<Pick<Data, 'fulfilment' | 'payment'>>) => void
   setTime: (minute: number, speed?: number) => void
   driveClock: () => void
-  registerMany: (entries: RegisterInput[]) => string | null
+  registerMany: (entries: RegisterInput[], handover?: Handover) => string | null
   schedule: (lines: ScheduledLine[]) => void
   setRole: (role: Role) => void
   setClock: (clock: ClockId) => void
@@ -68,7 +69,7 @@ export type AppState = Data & Actions
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export function isRole(value: string | null): value is Role {
-  return value === 'store' || value === 'buyer' || value === 'kitchen' || value === 'impact'
+  return value === 'store' || value === 'buyer' || value === 'kitchen' || value === 'driver' || value === 'impact'
 }
 
 export function roleFromUrl(): Role | null {
@@ -284,6 +285,9 @@ export const useApp = create<AppState>()(
       setBuyerPanel: (panel) => set({ buyerPanel: panel, formError: null }),
       setCard: (patch) => set(patch),
       setCheckout: (patch) => set(patch),
+      markStop: (stopId, status) => {
+        commit((engine) => ({ ok: true, state: { ...engine, driverLog: { ...(engine.driverLog ?? {}), [stopId]: status } } }))
+      },
       setChart: (storeId, group) => set({ chartStoreId: storeId, chartGroup: group }),
       addToCart: (recipeId, meals) => {
         const recipe = recipeById(recipeId)
@@ -308,7 +312,15 @@ export const useApp = create<AppState>()(
         set({ cart: get().cart.map((line) => (line.recipeId === recipeId ? { ...line, meals } : line)) })
       },
       registerLot: (input) => commit((engine) => preRegister(engine, input)),
-      registerMany: (entries) => commit((engine) => preRegisterMany(engine, entries)),
+      registerMany: (entries, handover) =>
+        commit((engine) => {
+          const result = preRegisterMany(engine, entries)
+          if (!result.ok || !handover) return result
+          const storeId = entries[0].storeId
+          const previous = result.state.handovers?.[storeId]
+          const merged = previous ? { ...handover, kg: Math.round((previous.kg + handover.kg) * 10) / 10, code: previous.code } : handover
+          return { ok: true, state: { ...result.state, handovers: { ...(result.state.handovers ?? {}), [storeId]: merged } } }
+        }),
       schedule: (lines) => set({ scheduled: [...get().scheduled, ...lines] }),
       confirmKg: (lotId, confirmedKg) => commit((engine) => confirmLot(engine, lotId, confirmedKg)),
       checkout: () => {
