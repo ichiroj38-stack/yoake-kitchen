@@ -259,7 +259,7 @@ export function StoreView() {
                             {listed && <span className="ml-1 text-[10px] font-semibold text-matcha">✓ sent</span>}
                           </p>
                           <p className="truncate text-[11px] text-muted">
-                            {line ? `${line.varietyName} · ${unit.label} · use by ${formatDate(line.expiry)}` : `none tonight · ${unit.label}`}
+                            {line ? `${unit.label.split(' (')[0]} · by ${formatDate(line.expiry)}` : 'none tonight'}
                           </p>
                         </button>
                         <div className="flex shrink-0 items-center gap-1.5">
@@ -291,51 +291,20 @@ export function StoreView() {
                 />
               )}
 
-              <div className="rounded-2xl bg-paper p-3 shadow-sm">
-                <p className="text-sm font-semibold">To send ({draft.length})</p>
+              <div className="sticky bottom-16 z-20 rounded-2xl bg-paper p-3 shadow-lg ring-1 ring-line">
                 {draft.length === 0 ? (
                   <button
                     type="button"
                     disabled={demoRunning}
                     onClick={() => setDraft(fromStock(storeId))}
-                    className="mt-2 w-full rounded-full bg-cream py-2 text-sm font-semibold"
+                    className="w-full rounded-full bg-cream py-2 text-sm font-semibold"
                   >
                     Reload tonight’s suggestions
                   </button>
                 ) : (
-                  <ul className="mt-1 divide-y divide-line">
-                    {draft.map((line) => {
-                      const item = catalogFor(line.group)
-                      return (
-                        <li key={line.key} className="flex items-center gap-2 py-1.5">
-                          {line.photo ? (
-                            <img src={line.photo} alt="" className="h-8 w-8 rounded-lg object-cover" />
-                          ) : (
-                            <span className="grid h-8 w-8 place-items-center rounded-lg text-lg" style={{ background: item.tint }}>
-                              <Icon name={item.icon} size={22} />
-                            </span>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold">
-                              {item.name} · {line.varietyName}
-                            </p>
-                            <p className="text-[10px] text-muted">
-                              {item.code}-{line.varietyCode} · use by {formatDate(line.expiry)}
-                            </p>
-                          </div>
-                          <span className="text-sm font-semibold tabular-nums">{formatKg(line.kg)} kg</span>
-                          <button
-                            type="button"
-                            aria-label={`Remove ${item.name}`}
-                            onClick={() => setDraft((current) => current.filter((row) => row.key !== line.key))}
-                            className="px-1 text-muted"
-                          >
-                            ×
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </ul>
+                  <p className="text-center text-xs text-muted">
+                    {draft.length} items · about {formatKg(draftKg)} kg · next you choose how and when it is handed over
+                  </p>
                 )}
                 <button
                   type="button"
@@ -344,16 +313,12 @@ export function StoreView() {
                   onClick={() => setReviewing(true)}
                   className="mt-2 min-h-12 w-full rounded-full bg-ink font-semibold text-white disabled:opacity-40"
                 >
-                  Next: handover · {formatKg(draftKg)} kg
+                  Next: handover
                 </button>
                 {message && <p className={`mt-2 text-xs font-semibold ${message.ok ? 'text-matcha' : 'text-persimmon'}`}>{message.text}</p>}
               </div>
             </>
           )}
-          <p className="rounded-2xl border border-line px-3 py-2.5 text-xs leading-relaxed text-muted">
-            <b className="text-ink">Pickup:</b> you don't book anything. A driver collects everything you send between 21:00 and
-            23:00 and takes it to the hub kitchen. Items stay on your shelf until then.
-          </p>
         </div>
       )}
 

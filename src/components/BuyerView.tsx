@@ -69,7 +69,7 @@ export function BuyerView() {
     >
       {BUYERS.map((item) => (
         <option key={item.id} value={item.id} className="text-ink">
-          Deliver to: {item.name}
+          Deliver to: {item.shortName}
         </option>
       ))}
     </select>
@@ -422,6 +422,12 @@ function Orders() {
   return (
     <div className="space-y-3">
       {orders.length === 0 && <p className="py-10 text-center text-sm text-muted">No orders yet.</p>}
+      {orders.some((order) => order.status === 'held') && (
+        <p className="rounded-2xl bg-cream px-3 py-2.5 text-xs leading-relaxed">
+          <b>What happens next:</b> at 22:00 we confirm and charge. If a store comes in short, we release the hold and tell you here.
+          Breakfast arrives 05:30–07:30 at {BUYERS.find((buyer) => buyer.id === buyerId)?.dropAddress}.
+        </p>
+      )}
       {orders.map((order) => {
         const recipe = recipeById(order.recipeId)
         const at = steps.indexOf(order.status)
