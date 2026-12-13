@@ -448,54 +448,54 @@ export const CATEGORIES: { id: Category; label: string }[] = [
 
 export const CATALOG: CatalogItem[] = [
   {
-    group: 'potato', code: 'PRD-POT', name: 'Potato', category: 'produce', icon: '🥔', tint: '#f1dfb8',
+    group: 'potato', code: 'PRD-POT', name: 'Potato', category: 'produce', icon: 'potato', tint: '#f1dfb8',
     varieties: [
       { code: 'MQ', name: 'May Queen' }, { code: 'DS', name: 'Danshaku' }, { code: 'KA', name: 'Kitaakari' }, { code: 'XX', name: 'Other' },
     ],
     units: [KG, { id: 'bag', label: 'bag (1 kg)', kg: 1 }, { id: 'pc', label: 'piece (150 g)', kg: 0.15 }],
   },
   {
-    group: 'onion', code: 'PRD-ONI', name: 'Onion', category: 'produce', icon: '🧅', tint: '#f3d9c4',
+    group: 'onion', code: 'PRD-ONI', name: 'Onion', category: 'produce', icon: 'onion', tint: '#f3d9c4',
     varieties: [{ code: 'YL', name: 'Yellow' }, { code: 'AW', name: 'Awaji' }, { code: 'NW', name: 'New onion' }, { code: 'XX', name: 'Other' }],
     units: [KG, { id: 'bag', label: 'bag (1 kg)', kg: 1 }, { id: 'pc', label: 'piece (200 g)', kg: 0.2 }],
   },
   {
-    group: 'carrot', code: 'PRD-CAR', name: 'Carrot', category: 'produce', icon: '🥕', tint: '#f8d3b4',
+    group: 'carrot', code: 'PRD-CAR', name: 'Carrot', category: 'produce', icon: 'carrot', tint: '#f8d3b4',
     varieties: [{ code: 'RG', name: 'Regular' }, { code: 'KT', name: 'Kintoki' }, { code: 'CH', name: 'Chantenay' }],
     units: [KG, { id: 'bag', label: 'bag (500 g)', kg: 0.5 }, { id: 'pc', label: 'piece (150 g)', kg: 0.15 }],
   },
   {
-    group: 'cabbage', code: 'PRD-CAB', name: 'Cabbage', category: 'produce', icon: '🥬', tint: '#d9ebcd',
+    group: 'cabbage', code: 'PRD-CAB', name: 'Cabbage', category: 'produce', icon: 'cabbage', tint: '#d9ebcd',
     varieties: [{ code: 'WN', name: 'Winter' }, { code: 'SP', name: 'Spring' }, { code: 'GR', name: 'Green' }],
     units: [KG, { id: 'head', label: 'head (1.2 kg)', kg: 1.2 }, { id: 'half', label: 'half head (600 g)', kg: 0.6 }],
   },
   {
-    group: 'leafy', code: 'PRD-LEF', name: 'Leafy greens', category: 'produce', icon: '🥗', tint: '#d4ead6',
+    group: 'leafy', code: 'PRD-LEF', name: 'Leafy greens', category: 'produce', icon: 'leafy', tint: '#d4ead6',
     varieties: [{ code: 'KM', name: 'Komatsuna' }, { code: 'SN', name: 'Spinach' }, { code: 'MZ', name: 'Mizuna' }, { code: 'LT', name: 'Lettuce' }],
     units: [KG, { id: 'bunch', label: 'bunch (250 g)', kg: 0.25 }],
   },
   {
-    group: 'tomato', code: 'PRD-TOM', name: 'Tomato', category: 'produce', icon: '🍅', tint: '#f6c9c0',
+    group: 'tomato', code: 'PRD-TOM', name: 'Tomato', category: 'produce', icon: 'tomato', tint: '#f6c9c0',
     varieties: [{ code: 'MT', name: 'Momotaro' }, { code: 'RG', name: 'Regular' }, { code: 'CT', name: 'Cherry' }],
     units: [KG, { id: 'pack', label: 'pack (600 g)', kg: 0.6 }, { id: 'pc', label: 'piece (200 g)', kg: 0.2 }],
   },
   {
-    group: 'chicken', code: 'MT-CHK', name: 'Chicken', category: 'meat', icon: '🍗', tint: '#f5dcc6',
+    group: 'chicken', code: 'MT-CHK', name: 'Chicken', category: 'meat', icon: 'chicken', tint: '#f5dcc6',
     varieties: [{ code: 'TH', name: 'Thigh' }, { code: 'BR', name: 'Breast' }, { code: 'MN', name: 'Minced' }],
     units: [KG, { id: 'pack', label: 'pack (300 g)', kg: 0.3 }],
   },
   {
-    group: 'pork', code: 'MT-PRK', name: 'Pork', category: 'meat', icon: '🥩', tint: '#f4cfd0',
+    group: 'pork', code: 'MT-PRK', name: 'Pork', category: 'meat', icon: 'pork', tint: '#f4cfd0',
     varieties: [{ code: 'BL', name: 'Belly' }, { code: 'LN', name: 'Loin' }, { code: 'SL', name: 'Sliced' }, { code: 'MN', name: 'Minced' }],
     units: [KG, { id: 'pack', label: 'pack (300 g)', kg: 0.3 }],
   },
   {
-    group: 'salmon', code: 'FS-SAL', name: 'Salmon', category: 'meat', icon: '🐟', tint: '#f7d4c2',
+    group: 'salmon', code: 'FS-SAL', name: 'Salmon', category: 'meat', icon: 'salmon', tint: '#f7d4c2',
     varieties: [{ code: 'FL', name: 'Fillet' }, { code: 'SV', name: 'Silver' }, { code: 'AT', name: 'Atlantic' }],
     units: [KG, { id: 'pack', label: 'pack (250 g)', kg: 0.25 }],
   },
   {
-    group: 'bread', code: 'BK-BRD', name: 'Bread', category: 'bakery', icon: '🍞', tint: '#efdcb9',
+    group: 'bread', code: 'BK-BRD', name: 'Bread', category: 'bakery', icon: 'bread', tint: '#efdcb9',
     varieties: [{ code: 'SH', name: 'Shokupan' }, { code: 'SW', name: 'Sandwich' }, { code: 'PL', name: 'Pullman' }],
     units: [KG, { id: 'loaf', label: 'loaf (400 g)', kg: 0.4 }],
   },
@@ -516,25 +516,25 @@ export const PICKUP_SLOTS = ['21:00–22:00', '22:00–23:00']
 /* ---------- Menu presentation (buyer app) ---------- */
 
 export const MENU_CATEGORIES = [
-  { id: 'all', label: 'All', icon: '🍽️' },
-  { id: 'rice', label: 'Rice bowls', icon: '🍛' },
-  { id: 'bento', label: 'Bento', icon: '🍱' },
-  { id: 'light', label: 'Onigiri & soup', icon: '🍙' },
-  { id: 'bakery', label: 'Bakery', icon: '🥪' },
+  { id: 'all', label: 'All', icon: 'all' },
+  { id: 'rice', label: 'Rice bowls', icon: 'rice' },
+  { id: 'bento', label: 'Bento', icon: 'bento' },
+  { id: 'light', label: 'Onigiri & soup', icon: 'light' },
+  { id: 'bakery', label: 'Bakery', icon: 'bakery' },
 ] as const
 
 export type MenuCategory = (typeof MENU_CATEGORIES)[number]['id']
 
 export const DISH_INFO: Record<string, { category: MenuCategory; icon: string; bg: string; blurb: string }> = {
-  curry: { category: 'rice', icon: '🍛', bg: '#f4c76b', blurb: 'Mild chicken curry over rice. A night-shift favourite.' },
-  nikujaga: { category: 'bento', icon: '🍲', bg: '#e9b98f', blurb: 'Pork and potato simmered in soy, with rice.' },
-  ginger: { category: 'rice', icon: '🥢', bg: '#d9a06b', blurb: 'Ginger pork and crisp cabbage over rice.' },
-  risotto: { category: 'rice', icon: '🍅', bg: '#ef8f7a', blurb: 'Creamy tomato risotto. Vegetarian.' },
-  onigiri: { category: 'light', icon: '🍙', bg: '#c9d9c1', blurb: 'Two salmon onigiri and a cup of miso soup.' },
-  'salmon-bento': { category: 'bento', icon: '🐟', bg: '#f2b49c', blurb: 'Grilled salmon, cabbage slaw and rice.' },
-  minestrone: { category: 'light', icon: '🥣', bg: '#f0a77e', blurb: 'Big jar of vegetable minestrone. Vegan.' },
-  toast: { category: 'bakery', icon: '🍞', bg: '#f1d49a', blurb: 'Thick French toast, two slices per box.' },
-  sandwich: { category: 'bakery', icon: '🥪', bg: '#e8d6a8', blurb: 'Chicken, tomato and greens on soft bread.' },
+  curry: { category: 'rice', icon: 'curry', bg: '#f4c76b', blurb: 'Mild chicken curry over rice. A night-shift favourite.' },
+  nikujaga: { category: 'bento', icon: 'nikujaga', bg: '#e9b98f', blurb: 'Pork and potato simmered in soy, with rice.' },
+  ginger: { category: 'rice', icon: 'ginger', bg: '#d9a06b', blurb: 'Ginger pork and crisp cabbage over rice.' },
+  risotto: { category: 'rice', icon: 'risotto', bg: '#ef8f7a', blurb: 'Creamy tomato risotto. Vegetarian.' },
+  onigiri: { category: 'light', icon: 'onigiri', bg: '#c9d9c1', blurb: 'Two salmon onigiri and a cup of miso soup.' },
+  'salmon-bento': { category: 'bento', icon: 'salmon-bento', bg: '#f2b49c', blurb: 'Grilled salmon, cabbage slaw and rice.' },
+  minestrone: { category: 'light', icon: 'minestrone', bg: '#f0a77e', blurb: 'Big jar of vegetable minestrone. Vegan.' },
+  toast: { category: 'bakery', icon: 'toast', bg: '#f1d49a', blurb: 'Thick French toast, two slices per box.' },
+  sandwich: { category: 'bakery', icon: 'sandwich', bg: '#e8d6a8', blurb: 'Chicken, tomato and greens on soft bread.' },
 }
 
 export const FULFILMENT = [

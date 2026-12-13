@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+
 import { dropStops, pickupStops, stopStatus, type Stop } from '../routes'
 import { useApp } from '../store'
 import { AppShell, embedded, useNow } from './AppShell'
@@ -24,8 +25,8 @@ export function DriverView() {
       role="driver"
       appName="Yoake Driver · Kenji (cold van)"
       tabs={[
-        { id: 'pickup', label: 'Night pickups', icon: '🌙' },
-        { id: 'drop', label: 'Morning drops', icon: '🌅' },
+        { id: 'pickup', label: 'Night pickups', icon: 'moon' },
+        { id: 'drop', label: 'Morning drops', icon: 'sunrise' },
       ]}
       active={tab}
       onTab={(id) => setTab(id as 'pickup' | 'drop')}

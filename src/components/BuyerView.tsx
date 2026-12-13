@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Icon } from './Icon'
 import {
   BUYERS,
   DISH_INFO,
@@ -31,9 +32,7 @@ function DishArt({ id, size = 'card', muted = false }: { id: string; size?: 'car
       style={{ background: `radial-gradient(circle at 30% 30%, #fff8 0, transparent 55%), ${info?.bg ?? '#eee'}` }}
       aria-hidden
     >
-      <span className={size === 'hero' ? 'text-7xl' : 'text-5xl'} style={{ filter: 'drop-shadow(0 6px 8px rgba(0,0,0,.18))' }}>
-        {info?.icon}
-      </span>
+      <Icon name={info?.icon} size={size === 'hero' ? 72 : 44} className="text-ink/80" />
     </div>
   )
 }
@@ -83,9 +82,9 @@ export function BuyerView() {
       appName="Yoake · Breakfast for teams"
       top={buyerSelect}
       tabs={[
-        { id: 'menu', label: 'Menu', icon: '🏠' },
-        { id: 'cart', label: 'Cart', icon: '🛒', badge: cartMeals },
-        { id: 'orders', label: 'Orders', icon: '🧾', badge: myOrders.length },
+        { id: 'menu', label: 'Menu', icon: 'home' },
+        { id: 'cart', label: 'Cart', icon: 'cart', badge: cartMeals },
+        { id: 'orders', label: 'Orders', icon: 'receipt', badge: myOrders.length },
       ]}
       active={panel}
       onTab={(id) => setBuyerPanel(id as 'menu' | 'cart' | 'orders')}
@@ -140,7 +139,7 @@ function Menu() {
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2">
         {MENU_CATEGORIES.map((c) => (
           <button key={c.id} type="button" onClick={() => setCategory(c.id)} className="flex w-[68px] shrink-0 flex-col items-center gap-1">
-            <span className={`grid h-14 w-14 place-items-center rounded-full text-2xl ${category === c.id ? 'bg-ink' : 'bg-cream'}`}>{c.icon}</span>
+            <span className={`grid h-14 w-14 place-items-center rounded-full ${category === c.id ? 'bg-ink text-white' : 'bg-cream text-ink'}`}><Icon name={c.icon} size={24} /></span>
             <span className={`text-[11px] leading-tight ${category === c.id ? 'font-semibold' : 'text-muted'}`}>{c.label}</span>
           </button>
         ))}
@@ -333,7 +332,7 @@ function Cart() {
   if (cart.length === 0) {
     return (
       <div className="py-10 text-center">
-        <p className="text-4xl">🛒</p>
+        <Icon name="cart" size={40} className="mx-auto text-muted" />
         <p className="mt-2 font-semibold">Your cart is empty</p>
         <button type="button" onClick={() => setBuyerPanel('menu')} className="mt-3 rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white">
           Browse the menu
@@ -360,7 +359,7 @@ function Cart() {
             return (
               <li key={line.recipeId} className="flex items-center gap-3 py-2">
                 <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-2xl" style={{ background: DISH_INFO[recipe.id]?.bg }}>
-                  {DISH_INFO[recipe.id]?.icon}
+                  <Icon name={DISH_INFO[recipe.id]?.icon} size={20} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{recipe.name}</p>
@@ -441,7 +440,7 @@ function Orders() {
           <article key={order.id} className="rounded-2xl border border-line bg-white p-3">
             <div className="flex items-center gap-3">
               <div className="grid h-12 w-12 place-items-center rounded-xl text-2xl" style={{ background: DISH_INFO[order.recipeId]?.bg }}>
-                {DISH_INFO[order.recipeId]?.icon}
+                <Icon name={DISH_INFO[order.recipeId]?.icon} size={20} />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{recipe?.name}</p>

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { Icon } from './Icon'
 import { DEMO } from '../demo'
 import { isJudge, useApp } from '../store'
 import { countdownFor, dayOf, fmtLeft, fmtMinute, nowMinute } from '../time'
@@ -103,7 +104,7 @@ export function AppShell({
               onClick={() => onTab?.(tab.id)}
               className={`relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${active === tab.id ? 'text-ink' : 'text-muted'}`}
             >
-              <span className="text-xl leading-none">{tab.icon}</span>
+              <Icon name={tab.icon} size={22} />
               {tab.label}
               {!!tab.badge && (
                 <span className="absolute right-[28%] top-1 rounded-full bg-persimmon px-1.5 text-[10px] text-white">{tab.badge}</span>

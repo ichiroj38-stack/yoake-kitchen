@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icon } from './Icon'
 import { BUYERS, GROUP_TITLE, RECIPES, STORES, catalogFor, recipeById, storeById } from '../data'
 import { dropStops, pickupStops, stopStatus } from '../routes'
 import { impactStats } from '../engine'
@@ -47,10 +48,10 @@ export function KitchenView() {
       role="kitchen"
       appName="Yoake Kitchen · Hub Sakai"
       tabs={[
-        { id: 'plan', label: 'Plan', icon: '🧾', badge: active.length },
-        { id: 'prep', label: 'Stores', icon: '🏪' },
-        { id: 'checkin', label: 'Check-in', icon: '⚖️' },
-        { id: 'dispatch', label: 'Dispatch', icon: '🚐' },
+        { id: 'plan', label: 'Plan', icon: 'plan', badge: active.length },
+        { id: 'prep', label: 'Stores', icon: 'store' },
+        { id: 'checkin', label: 'Check-in', icon: 'scale' },
+        { id: 'dispatch', label: 'Dispatch', icon: 'truck' },
       ]}
       active={tab}
       onTab={(id) => setTab(id as 'plan' | 'prep' | 'checkin' | 'dispatch')}
@@ -151,7 +152,7 @@ export function KitchenView() {
                   .map((row) => (
                     <li key={`${row.group}-${row.storeId}`} className="flex items-center justify-between py-1.5 text-sm">
                       <span>
-                        {catalogFor(row.group).icon} {GROUP_TITLE[row.group]}
+                        <Icon name={catalogFor(row.group).icon} size={14} className="inline" /> {GROUP_TITLE[row.group]}
                       </span>
                       <span className="font-semibold tabular-nums">{formatGrams(row.grams)}</span>
                     </li>

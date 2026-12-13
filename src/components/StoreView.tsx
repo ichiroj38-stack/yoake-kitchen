@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Icon } from './Icon'
 import {
   CATALOG,
   CATEGORIES,
@@ -39,6 +40,16 @@ const EXPIRY_CHOICES = [
   { iso: '2026-12-15', label: '15 Dec' },
   { iso: '2026-12-16', label: '16 Dec +' },
 ]
+
+/** Tonight's likely leftovers, counted in the item's pack unit (stands in for the store's stock system). */
+function fromStock(storeId: string): DraftLine[] {
+  return fromTemplate(storeId).map((line) => {
+    const unit = catalogFor(line.group).units.find((u) => u.id !== 'kg')
+    if (!unit) return line
+    const qty = Math.max(1, Math.round(line.kg / unit.kg))
+    return { ...line, unitId: unit.id, qty, kg: Math.round(qty * unit.kg * 100) / 100 }
+  })
+}
 
 function fromTemplate(storeId: string): DraftLine[] {
   return templateEntries(storeId).map((entry) => {
@@ -101,7 +112,7 @@ export function StoreView() {
   const [done, setDone] = useState<Handover | null>(null)
 
   useEffect(() => {
-    setDraft([])
+    setDraft(fromStock(storeId))
     setOpen(null)
     setMessage(null)
   }, [storeId])
@@ -127,7 +138,6 @@ export function StoreView() {
   const registeredKg = storeRegisteredKg(engine, storeId)
   const draftKg = draft.reduce((sum, line) => sum + line.kg, 0)
   const registerOpen = canRegister(engine)
-  const items = CATALOG.filter((item) => category === 'all' || item.category === category)
 
   function submit(handover: Handover) {
     if (draft.length === 0) return
@@ -170,8 +180,8 @@ export function StoreView() {
       appName="Yoake for Stores"
       top={storeHeader}
       tabs={[
-        { id: 'add', label: 'Add surplus', icon: '＋' },
-        { id: 'sent', label: 'Sent tonight', icon: '📦', badge: lots.length },
+        { id: 'add', label: 'Add surplus', icon: 'plus' },
+        { id: 'sent', label: 'Sent tonight', icon: 'package', badge: lots.length },
       ]}
       active={tab}
       onTab={(id) => setTab(id as 'add' | 'sent')}
@@ -191,49 +201,81 @@ export function StoreView() {
           ) : (
             <>
               <div>
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display text-xl">What is left?</h2>
-                  <div className="flex gap-1">
-                    {[{ id: 'all' as const, label: 'All' }, ...CATEGORIES].map((c) => (
+                <h2 className="font-display text-xl">Tonight’s likely leftovers</h2>
+                <p className="mt-0.5 text-[11px] leading-snug text-muted">
+                  Pre-filled from the store’s stock system at 16:00: items near use-by that usually don’t sell out. Fix the counts and send.
+                </p>
+                <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-paper p-1">
+                  {CATEGORIES.map((c) => {
+                    const count = draft.filter((line) => catalogFor(line.group).category === c.id).length
+                    const active = (category === 'all' ? 'produce' : category) === c.id
+                    return (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => setCategory(c.id)}
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${category === c.id ? 'bg-night text-cream' : 'bg-paper'}`}
+                        className={`rounded-full py-2 text-sm font-semibold ${active ? 'bg-night text-cream' : 'text-muted'}`}
                       >
-                        {c.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="mt-2 grid grid-cols-4 gap-2">
-                  {items.map((item) => {
-                    const inDraft = draft.filter((line) => line.group === item.group).reduce((sum, line) => sum + line.kg, 0)
-                    const listed = lots.some((lot) => lot.group === item.group)
-                    return (
-                      <button
-                        key={item.group}
-                        type="button"
-                        disabled={demoRunning}
-                        data-testid={`tile-${item.group}`}
-                        onClick={() => setOpen(open === item.group ? null : item.group)}
-                        className={`relative flex flex-col items-center rounded-2xl border-2 px-1 pb-1.5 pt-2 ${open === item.group ? 'border-persimmon' : 'border-transparent'}`}
-                        style={{ background: item.tint }}
-                      >
-                        <span className="text-3xl leading-none" aria-hidden>
-                          {item.icon}
-                        </span>
-                        <span className="mt-1 text-[11px] font-semibold leading-tight">{item.name}</span>
-                        {inDraft > 0 ? (
-                          <span className="absolute -right-1 -top-1 rounded-full bg-persimmon px-1.5 text-[10px] font-semibold text-white">{formatKg(inDraft)}kg</span>
-                        ) : listed ? (
-                          <span className="absolute -right-1 -top-1 rounded-full bg-matcha px-1.5 text-[10px] font-semibold text-white">✓</span>
-                        ) : null}
+                        {c.label} <span className="tabular-nums opacity-70">{count}</span>
                       </button>
                     )
                   })}
                 </div>
-                <p className="mt-2 text-[11px] text-muted">Same item list and codes at every store, so stock adds up across stores.</p>
+                <ul className="mt-2 divide-y divide-line rounded-2xl bg-paper px-3">
+                  {CATALOG.filter((item) => item.category === (category === 'all' ? 'produce' : category)).map((item) => {
+                    const unit = item.units.find((u) => u.id !== 'kg') ?? item.units[0]
+                    const line = draft.find((row) => row.group === item.group)
+                    const qty = line ? Math.round(line.kg / unit.kg) : 0
+                    const listed = lots.some((lot) => lot.group === item.group)
+                    const setQty = (next: number) =>
+                      setDraft((current) => {
+                        const rest = current.filter((row) => row.group !== item.group)
+                        if (next <= 0) return rest
+                        const variety = line ? { code: line.varietyCode, name: line.varietyName } : item.varieties[0]
+                        return [
+                          ...rest,
+                          {
+                            key: `${item.group}-${variety.code}`,
+                            group: item.group,
+                            varietyCode: variety.code,
+                            varietyName: variety.name,
+                            unitId: unit.id,
+                            qty: next,
+                            kg: Math.round(next * unit.kg * 100) / 100,
+                            expiry: line?.expiry ?? expiryFor(storeId, item.group),
+                            expirySource: line?.expirySource ?? 'label',
+                            photo: line?.photo,
+                          },
+                        ]
+                      })
+                    return (
+                      <li key={item.group} className={`flex items-center gap-3 py-2.5 ${qty ? '' : 'opacity-60'}`}>
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: item.tint }}>
+                          <Icon name={item.icon} size={22} />
+                        </span>
+                        <button type="button" disabled={demoRunning} onClick={() => setOpen(open === item.group ? null : item.group)} className="min-w-0 flex-1 text-left">
+                          <p className="truncate text-sm font-semibold">
+                            {item.name}
+                            {listed && <span className="ml-1 text-[10px] font-semibold text-matcha">✓ sent</span>}
+                          </p>
+                          <p className="truncate text-[11px] text-muted">
+                            {line ? `${line.varietyName} · ${unit.label} · use by ${formatDate(line.expiry)}` : `none tonight · ${unit.label}`}
+                          </p>
+                        </button>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button type="button" disabled={demoRunning || !qty} aria-label={`One less ${item.name}`} onClick={() => setQty(qty - 1)} className="h-9 w-9 rounded-full bg-cream text-lg disabled:opacity-40">
+                            −
+                          </button>
+                          <span className="w-7 text-center text-lg font-semibold tabular-nums">{qty}</span>
+                          <button type="button" disabled={demoRunning} aria-label={`One more ${item.name}`} onClick={() => setQty(qty + 1)} className="h-9 w-9 rounded-full bg-night text-lg text-cream">
+                            +
+                          </button>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <p className="mt-1.5 text-[11px] text-muted">Tap a name to change the type, date or add a photo. Same item codes at every store.</p>
               </div>
 
               {open && (
@@ -242,7 +284,7 @@ export function StoreView() {
                   item={catalogFor(open)}
                   storeId={storeId}
                   onAdd={(line) => {
-                    setDraft((current) => [...current.filter((row) => row.key !== line.key), line])
+                    setDraft((current) => [...current.filter((row) => row.group !== line.group), line])
                     setOpen(null)
                     setMessage(null)
                   }}
@@ -255,10 +297,10 @@ export function StoreView() {
                   <button
                     type="button"
                     disabled={demoRunning}
-                    onClick={() => setDraft(fromTemplate(storeId))}
+                    onClick={() => setDraft(fromStock(storeId))}
                     className="mt-2 w-full rounded-full bg-cream py-2 text-sm font-semibold"
                   >
-                    Use my usual amounts
+                    Reload tonight’s suggestions
                   </button>
                 ) : (
                   <ul className="mt-1 divide-y divide-line">
@@ -270,7 +312,7 @@ export function StoreView() {
                             <img src={line.photo} alt="" className="h-8 w-8 rounded-lg object-cover" />
                           ) : (
                             <span className="grid h-8 w-8 place-items-center rounded-lg text-lg" style={{ background: item.tint }}>
-                              {item.icon}
+                              <Icon name={item.icon} size={22} />
                             </span>
                           )}
                           <div className="min-w-0 flex-1">
@@ -392,8 +434,6 @@ function ItemEditor({ item, storeId, onAdd }: { item: CatalogItem; storeId: stri
   const [qty, setQty] = useState(1)
   const [expiry, setExpiry] = useState(expiryFor(storeId, item.group))
   const [expirySource, setExpirySource] = useState<'label' | 'manual'>(chilled ? 'manual' : 'label')
-  const [scanned, setScanned] = useState<string | null>(null)
-  const [scanning, setScanning] = useState(false)
   const [photo, setPhoto] = useState<string | undefined>()
   const [photoError, setPhotoError] = useState<string | null>(null)
   const unit = units.find((u) => u.id === unitId) ?? units[0]
@@ -405,7 +445,7 @@ function ItemEditor({ item, storeId, onAdd }: { item: CatalogItem; storeId: stri
     <div className="rise rounded-2xl border border-line bg-paper p-3">
       <div className="flex items-center gap-3">
         <span className="grid h-14 w-14 place-items-center rounded-2xl text-3xl" style={{ background: item.tint }}>
-          {item.icon}
+          <Icon name={item.icon} size={22} />
         </span>
         <div>
           <p className="font-display text-2xl leading-tight">{item.name}</p>
@@ -415,27 +455,8 @@ function ItemEditor({ item, storeId, onAdd }: { item: CatalogItem; storeId: stri
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={() => {
-          setScanning(true)
-          setTimeout(() => {
-            const template = templateEntries(storeId).find((entry) => entry.group === item.group)
-            const match = item.varieties.find((v) => template?.itemName.toLowerCase().includes(v.name.toLowerCase())) ?? item.varieties[0]
-            setVariety(match)
-            setUnitId(countUnits[0]?.id ?? 'kg')
-            setScanned(`${match.name} ${item.name.toLowerCase()} · ${countUnits[0]?.label ?? 'kg'}`)
-            setScanning(false)
-          }, 600)
-        }}
-        className="mt-3 flex w-full items-center justify-between rounded-xl bg-night px-3 py-2.5 text-sm font-semibold text-cream"
-      >
-        <span>{scanning ? 'Reading…' : scanned ? `✓ ${scanned}` : 'Scan one pack to identify it'}</span>
-        <span aria-hidden>▦</span>
-      </button>
-      <p className="mt-1 text-[11px] text-muted">The shelf barcode tells us the product and pack size. Or choose below.</p>
 
-      <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted">Type</p>
+      <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Type</p>
       <div className="mt-1 flex flex-wrap gap-2">
         {item.varieties.map((v) => (
           <button
@@ -574,9 +595,11 @@ function LotCard({ lot }: { lot: SurplusLot }) {
   const engine = useApp((state) => state.engine)
   const demoRunning = useApp((state) => state.demoRunning)
   const confirmKg = useApp((state) => state.confirmKg)
-  const [actual, setActual] = useState(String(lot.preKg))
-  const [error, setError] = useState<string | null>(null)
   const item = catalogFor(lot.group)
+  const unit = item.units.find((u) => u.id !== 'kg') ?? item.units[0]
+  const packsOf = (kg: number) => Math.round(kg / unit.kg)
+  const [packs, setPacks] = useState(packsOf(lot.preKg))
+  const [error, setError] = useState<string | null>(null)
   const confirming = engine.clock === '21:00' && !engine.cutOffApplied && lot.confirmedKg == null
 
   return (
@@ -586,7 +609,7 @@ function LotCard({ lot }: { lot: SurplusLot }) {
           <img src={lot.photo} alt="" className="h-12 w-12 rounded-xl object-cover" />
         ) : (
           <span className="grid h-12 w-12 place-items-center rounded-xl text-2xl" style={{ background: item.tint }}>
-            {item.icon}
+            <Icon name={item.icon} size={22} />
           </span>
         )}
         <div className="min-w-0 flex-1">
@@ -600,32 +623,42 @@ function LotCard({ lot }: { lot: SurplusLot }) {
             )}
           </p>
         </div>
-        <p className="font-display text-xl">{formatKg(lot.preKg)} kg</p>
+        <p className="text-right font-display text-xl leading-tight">
+          {packsOf(lot.preKg)}
+          <span className="block text-[10px] font-normal text-muted">{unit.label.split(' (')[0]}s · {formatKg(lot.preKg)} kg</span>
+        </p>
       </div>
       <p className="mt-2 text-sm">Sellable tonight: {formatKg(sellableGrams(lot, engine.history) / 1000)} kg</p>
       {lot.reservedG > 0 && <p className="text-sm">{formatKg(lot.reservedG / 1000)} kg promised to orders</p>}
-      {lot.confirmedKg != null && <p className="text-sm font-semibold text-matcha">Confirmed {formatKg(lot.confirmedKg)} kg</p>}
+      {lot.confirmedKg != null && (
+        <p className="text-sm font-semibold text-matcha">
+          Counted at closing: {packsOf(lot.confirmedKg)} {unit.label.split(' (')[0]}s ({formatKg(lot.confirmedKg)} kg)
+        </p>
+      )}
       {confirming && (
         <form
-          className="mt-3 flex gap-2"
+          className="mt-3 rounded-2xl bg-cream p-3"
           onSubmit={(event) => {
             event.preventDefault()
-            setError(confirmKg(lot.id, Number(actual)))
+            setError(confirmKg(lot.id, Math.round(packs * unit.kg * 100) / 100))
           }}
         >
-          <input
-            className="min-w-0 flex-1 rounded-2xl border border-line px-3 py-2.5 text-base"
-            type="number"
-            min="0"
-            step="0.1"
-            value={actual}
-            disabled={demoRunning}
-            onChange={(event) => setActual(event.target.value)}
-            aria-label={`Confirm actual kg of ${lot.itemName}`}
-          />
-          <button type="submit" disabled={demoRunning} className="rounded-full bg-night px-4 text-sm font-semibold text-cream">
-            Confirm kg
-          </button>
+          <p className="text-sm font-semibold">Closing count: how many are really left?</p>
+          <div className="mt-2 flex items-center gap-2">
+            <button type="button" disabled={demoRunning || packs <= 0} onClick={() => setPacks((n) => Math.max(0, n - 1))} className="h-10 w-10 rounded-full bg-white text-lg">
+              −
+            </button>
+            <span className="w-10 text-center text-xl font-semibold tabular-nums" aria-label={`Packs of ${lot.itemName} left`}>
+              {packs}
+            </span>
+            <button type="button" disabled={demoRunning} onClick={() => setPacks((n) => n + 1)} className="h-10 w-10 rounded-full bg-white text-lg">
+              +
+            </button>
+            <span className="text-xs text-muted">{unit.label}</span>
+            <button type="submit" disabled={demoRunning} className="ml-auto rounded-full bg-night px-4 py-2 text-sm font-semibold text-cream">
+              Confirm
+            </button>
+          </div>
         </form>
       )}
       <p className="mt-2 text-xs leading-relaxed text-muted">{forecastCopy(engine, lot.storeId, lot.group)}</p>
@@ -678,7 +711,7 @@ function ConfirmSheet({
             return (
               <li key={line.key} className="flex items-center justify-between py-2 text-sm">
                 <span>
-                  {item.icon} {item.name} · {line.varietyName}
+                  <Icon name={item.icon} size={14} className="inline" /> {item.name} · {line.varietyName}
                   {CHILLED_GROUPS.includes(line.group) && <span className="ml-1 text-[10px] text-[#2a6fb0]">❄ chilled</span>}
                 </span>
                 <span className="font-semibold tabular-nums">{formatKg(line.kg)} kg</span>
