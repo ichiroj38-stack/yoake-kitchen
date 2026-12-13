@@ -163,7 +163,7 @@ function Menu() {
         <p className="rounded-2xl bg-paper px-4 py-3 text-sm">
           {engine.cutOffApplied || engine.clock === '22:00' || engine.clock === '04:00' || engine.clock === '07:30'
             ? 'Ordering is closed for tonight.'
-            : 'Orders open from 17:00 until 22:00.'}
+            : 'Orders open from 18:30 until 22:00. Watch the board — stores are registering now.'}
         </p>
       )}
 

@@ -1,5 +1,5 @@
 import { CLOCKS, dayLabel, phaseBlurb } from '../data'
-import { useApp } from '../store'
+import { isJudge, useApp } from '../store'
 import type { Role } from '../types'
 
 const ROLES: { id: Role; label: string }[] = [
@@ -17,6 +17,14 @@ export function TopBar() {
   const setClock = useApp((state) => state.setClock)
   const runDemo = useApp((state) => state.runDemo)
   const reset = useApp((state) => state.reset)
+  const live = useApp((state) => state.live)
+  const syncNote = useApp((state) => state.syncNote)
+  const badge = (
+    <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold">
+      <span className={`h-2 w-2 rounded-full ${live === 'live' ? 'live-dot bg-[#3ccf8e]' : live === 'connecting' ? 'bg-gold' : 'bg-cream/40'}`} />
+      {live === 'live' ? 'Live · shared with everyone' : live === 'connecting' ? 'Connecting…' : 'This device only'}
+    </span>
+  )
 
   return (
     <header className="no-print sticky top-0 z-40 border-b border-white/10 bg-night text-cream">
@@ -31,7 +39,16 @@ export function TopBar() {
           </div>
           <p className="mt-1 text-sm text-cream/70">Tonight's surplus, tomorrow's breakfast</p>
         </div>
-        <div className="flex shrink-0 gap-2">
+        {isJudge ? (
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            {badge}
+            <p className="text-xs text-cream/70">
+              {clock} · {phaseBlurb(clock)}
+            </p>
+          </div>
+        ) : (
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="hidden sm:block">{badge}</span>
           <button
             type="button"
             data-testid="run-demo"
@@ -50,7 +67,11 @@ export function TopBar() {
             Reset
           </button>
         </div>
+        )}
       </div>
+      {syncNote && <p className="mx-auto max-w-6xl px-4 pb-2 text-xs text-gold">{syncNote}</p>}
+      {!isJudge && (
+      <>
       <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-2">
         {ROLES.map((item) => (
           <button
@@ -91,6 +112,8 @@ export function TopBar() {
           </button>
         ))}
       </div>
+      </>
+      )}
     </header>
   )
 }

@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { recipeById } from './data'
 import { DEMO } from './demo'
-import { applyClock, placeOrders, preRegister, preRegisterMany, confirmLot, rawMeals, shownMeals } from './engine'
+import { applyClock, placeOrders, preRegister, preRegisterMany, confirmLot, rawMeals, shownMeals, type Result } from './engine'
 import { createEngine } from './engine'
 import type { ClockId, EngineState, Group, RegisterInput, Role } from './types'
 
@@ -34,6 +34,8 @@ interface Data {
   chartStoreId: string
   chartGroup: Group
   scheduled: ScheduledLine[]
+  live: 'connecting' | 'live' | 'local'
+  syncNote: string | null
 }
 
 interface Actions {
@@ -70,7 +72,7 @@ export function roleFromUrl(): Role | null {
 }
 
 function writeRole(role: Role) {
-  if (typeof window === 'undefined') return
+  if (typeof window === 'undefined' || isJudge) return
   const url = new URL(window.location.href)
   url.searchParams.set('role', role)
   window.history.replaceState(null, '', url)
@@ -95,7 +97,102 @@ function blank(demoRunId: number): Data {
     chartStoreId: 'b',
     chartGroup: 'cabbage',
     scheduled: [],
+    live: 'connecting',
+    syncNote: null,
   }
+}
+
+/* ---------- Shared state on the server (Cloudflare Durable Object) ---------- */
+
+type Step = (engine: EngineState) => Result
+
+export const isJudge = typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/order'
+
+let serverVersion = 0
+let online = false
+let pending = 0
+let chain: Promise<void> = Promise.resolve()
+
+function adopt(engine: EngineState) {
+  applying = true
+  useApp.setState({ engine })
+  applying = false
+}
+
+async function pushWithRetry(step: Step) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const res = await fetch('/api/state', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ baseVersion: serverVersion, state: useApp.getState().engine }),
+    })
+    if (res.ok) {
+      serverVersion = (await res.json()).version
+      return
+    }
+    if (res.status !== 409) throw new Error(`Sync failed (${res.status})`)
+    // Someone else changed the night first: redo this action on their state.
+    const current = (await res.json()) as { version: number; state: EngineState | null }
+    serverVersion = current.version
+    const base = current.state ?? useApp.getState().engine
+    const redo = step(base)
+    if (!redo.ok) {
+      adopt(base)
+      useApp.setState({ syncNote: `Not saved — someone got there first: ${redo.error}`, formError: redo.error })
+      return
+    }
+    adopt(redo.state)
+  }
+}
+
+/** Apply an action locally right away, then save it to the shared night. */
+function commit(step: Step): string | null {
+  const result = step(useApp.getState().engine)
+  if (!result.ok) return result.error
+  useApp.setState({ engine: result.state, syncNote: null })
+  if (online) {
+    pending += 1
+    chain = chain
+      .then(() => pushWithRetry(step))
+      .catch(() => {
+        useApp.setState({ live: 'local', syncNote: 'Lost connection. Working on this device only.' })
+      })
+      .finally(() => {
+        pending -= 1
+      })
+  }
+  return null
+}
+
+const force = (engine: EngineState): Step => () => ({ ok: true, state: engine })
+
+async function pull() {
+  try {
+    const res = await fetch('/api/state', { cache: 'no-store' })
+    if (!res.ok || !res.headers.get('content-type')?.includes('json')) throw new Error('no api')
+    const data = (await res.json()) as { version: number; state: EngineState | null }
+    if (!online) {
+      online = true
+      useApp.setState({ live: 'live' })
+      if (!data.state) {
+        // First visitor of the night seeds the shared state.
+        serverVersion = data.version
+        commit(force(useApp.getState().engine))
+        return
+      }
+    }
+    if (pending === 0 && data.version !== serverVersion && data.state) {
+      serverVersion = data.version
+      adopt(data.state)
+    }
+  } catch {
+    if (!online) useApp.setState({ live: 'local' })
+  }
+}
+
+export function startLive() {
+  void pull()
+  setInterval(() => void pull(), 1500)
 }
 
 let localEpoch = 1
@@ -149,14 +246,15 @@ export const useApp = create<AppState>()(
   persist(
     (set, get) => ({
       ...blank(1),
-      role: roleFromUrl() ?? 'store',
+      role: isJudge ? 'buyer' : roleFromUrl() ?? 'store',
       setRole: (role) => {
         writeRole(role)
         set({ role, demoCaption: get().demoRunning ? get().demoCaption : null })
       },
       setClock: (clock) => {
         if (get().demoRunning) return
-        set({ engine: applyClock(get().engine, clock), demoCaption: null })
+        commit((engine) => ({ ok: true, state: applyClock(engine, clock) }))
+        set({ demoCaption: null })
       },
       setSelectedStore: (storeId) => set({ selectedStoreId: storeId }),
       setSelectedBuyer: (buyerId) => set({ selectedBuyerId: buyerId, cart: [], buyerPanel: 'menu', formError: null }),
@@ -185,49 +283,36 @@ export const useApp = create<AppState>()(
         }
         set({ cart: get().cart.map((line) => (line.recipeId === recipeId ? { ...line, meals } : line)) })
       },
-      registerLot: (input) => {
-        const result = preRegister(get().engine, input)
-        if (!result.ok) return result.error
-        set({ engine: result.state })
-        return null
-      },
-      registerMany: (entries) => {
-        const result = preRegisterMany(get().engine, entries)
-        if (!result.ok) return result.error
-        set({ engine: result.state })
-        return null
-      },
+      registerLot: (input) => commit((engine) => preRegister(engine, input)),
+      registerMany: (entries) => commit((engine) => preRegisterMany(engine, entries)),
       schedule: (lines) => set({ scheduled: [...get().scheduled, ...lines] }),
-      confirmKg: (lotId, confirmedKg) => {
-        const result = confirmLot(get().engine, lotId, confirmedKg)
-        if (!result.ok) return result.error
-        set({ engine: result.state })
-        return null
-      },
+      confirmKg: (lotId, confirmedKg) => commit((engine) => confirmLot(engine, lotId, confirmedKg)),
       checkout: () => {
         if (!get().cardNumber.trim()) {
           set({ formError: 'Enter a card number.' })
           return
         }
-        const result = placeOrders(
-          get().engine,
-          get().cart.map((line) => ({ ...line, buyerId: get().selectedBuyerId })),
-        )
-        if (!result.ok) {
-          set({ formError: result.error })
+        const lines = get().cart.map((line) => ({ ...line, buyerId: get().selectedBuyerId }))
+        const error = commit((engine) => placeOrders(engine, lines))
+        if (error) {
+          set({ formError: error })
           return
         }
-        set({ engine: result.state, cart: [], buyerPanel: 'orders', formError: null })
+        set({ cart: [], buyerPanel: 'orders', formError: null })
       },
       reset: () => {
         localEpoch += 1
         writeRole('store')
-        set(blank(localEpoch))
+        const fresh = blank(localEpoch)
+        set({ ...fresh, live: get().live, scheduled: [] })
+        commit(force(fresh.engine))
       },
       runDemo: async () => {
         localEpoch += 1
         const epoch = localEpoch
-        set({ ...blank(epoch), demoRunning: true, demoCaption: 'Starting the night…', demoIndex: 0 })
+        const fresh = blank(epoch)
+        set({ ...fresh, live: get().live, demoRunning: true, demoCaption: 'Starting the night…', demoIndex: 0 })
+        commit(force(fresh.engine))
         writeRole('store')
         for (let index = 0; index < DEMO.length; index += 1) {
           if (localEpoch !== epoch) return
@@ -244,8 +329,8 @@ export const useApp = create<AppState>()(
           }
           if (localEpoch !== epoch) return
           writeRole(step.role)
+          commit(force(engine))
           set({
-            engine,
             role: step.role,
             selectedStoreId: step.storeId ?? get().selectedStoreId,
             selectedBuyerId: step.buyerId ?? get().selectedBuyerId,
@@ -287,7 +372,9 @@ export const useApp = create<AppState>()(
         return {
           ...current,
           ...saved,
-          role: roleFromUrl() ?? saved.role ?? current.role,
+          role: isJudge ? 'buyer' : roleFromUrl() ?? saved.role ?? current.role,
+          live: 'connecting',
+          syncNote: null,
           demoRunning: false,
           demoCaption: null,
           demoIndex: 0,

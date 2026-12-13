@@ -48,7 +48,7 @@ export const GROUP_NOUN: Record<Group, string> = {
 
 export const CLOCKS: { id: ClockId; label: string; button: boolean }[] = [
   { id: '16:00', label: '16:00 Pre-register', button: true },
-  { id: '18:30', label: '18:30', button: false },
+  { id: '18:30', label: '18:30 Orders open', button: true },
   { id: '19:30', label: '19:30', button: false },
   { id: '20:00', label: '20:00', button: false },
   { id: '21:00', label: '21:00 Closing', button: true },
