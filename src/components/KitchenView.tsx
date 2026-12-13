@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BUYERS, GROUP_TITLE, RECIPES, recipeById } from '../data'
+import { BUYERS, GROUP_TITLE, recipeById } from '../data'
 import { formatKg } from '../format'
 import { pickupStops } from '../routes'
 import { useApp } from '../store'
@@ -8,16 +8,15 @@ import { AppShell, embedded, useDemoStep, useNow } from './AppShell'
 
 /*
   Kitchen app, modelled on a restaurant's order-taking app: one stage at a time, big cards, one button per card.
-  The night: Orders (17:00–22:00, nothing to do) → Receive crates (21:00–00:30) → Cook (00:30–04:30) → Pack (04:30–05:30).
+  The night: Orders (17:00–22:00, nothing to do) → Receive crates (21:00–23:30) → Pack (04:30–05:30). Cooking itself runs on the kitchen's usual recipe cards.
   Progress is shared (driverLog), and also follows the clock so the demo moves on its own.
 */
 
-export type KitchenStage = 'orders' | 'receive' | 'cook' | 'pack'
+export type KitchenStage = 'orders' | 'receive' | 'pack'
 
 const STAGES: { id: KitchenStage; label: string; hours: string; from: number }[] = [
   { id: 'orders', label: 'Orders', hours: '17:00–22:00', from: 0 },
-  { id: 'receive', label: 'Receive', hours: '21:00–00:30', from: 1320 },
-  { id: 'cook', label: 'Cook', hours: '00:30–04:30', from: 1470 },
+  { id: 'receive', label: 'Receive', hours: '21:00–23:30', from: 1320 },
   { id: 'pack', label: 'Pack', hours: '04:30–05:30', from: 1710 },
 ]
 
@@ -66,7 +65,6 @@ export function KitchenView() {
   const counts: Record<KitchenStage, number> = {
     orders: active.length,
     receive: pickupStops(engine).length,
-    cook: RECIPES.filter((recipe) => active.some((order) => order.recipeId === recipe.id)).length,
     pack: new Set(active.map((order) => order.buyerId)).size,
   }
 
@@ -76,7 +74,7 @@ export function KitchenView() {
       appName="Yoake Kitchen · Sakai hub"
       top={
         <div className="mt-3">
-          <div className="grid grid-cols-4 gap-1 rounded-full bg-cream p-1">
+          <div className="grid grid-cols-3 gap-1 rounded-full bg-cream p-1">
             {STAGES.map((row) => (
               <button
                 key={row.id}
@@ -101,7 +99,6 @@ export function KitchenView() {
     >
       {stage === 'orders' && <OrdersStage now={now} />}
       {stage === 'receive' && <ReceiveStage now={now} />}
-      {stage === 'cook' && <CookStage now={now} />}
       {stage === 'pack' && <PackStage now={now} />}
     </AppShell>
   )
@@ -269,73 +266,7 @@ function ReceiveStage({ now }: { now: number }) {
   )
 }
 
-/* 3. Cook: one card per dish, in batch order. */
-function CookStage({ now }: { now: number }) {
-  const engine = useApp((state) => state.engine)
-  const markStop = useApp((state) => state.markStop)
-  const locked = engine.cutOffApplied
-  const live = engine.orders.filter((order) => order.status !== 'cancelled')
-  const dishes = RECIPES.map((recipe) => ({
-    recipe,
-    meals: live.filter((o) => o.recipeId === recipe.id).reduce((s, o) => s + o.meals, 0),
-  })).filter((row) => row.meals > 0)
-  const firstOpen = dishes.find((row, index) => statusOf(engine, `cook-${row.recipe.id}`, now, 1470 + index * 60, 60, locked) !== 'done')
-
-  return (
-    <div className="space-y-3">
-      {!locked && <Hint>The cooking list fixes at 22:00. Until then it is a preview.</Hint>}
-      {dishes.length === 0 && <p className="py-8 text-center text-sm text-muted">Nothing to cook yet.</p>}
-      {dishes.map((row, index) => {
-        const start = 1470 + index * 60
-        const status = statusOf(engine, `cook-${row.recipe.id}`, now, start, 60, locked)
-        return (
-          <Card key={row.recipe.id} highlight={row === firstOpen && locked}>
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
-                  Batch {index + 1} · {hhmm(start)}
-                </p>
-                <p className="text-xl font-bold leading-tight">{row.recipe.name}</p>
-              </div>
-              <p className="text-3xl font-bold tabular-nums">×{row.meals}</p>
-            </div>
-            <p className="mt-2 text-[13px] text-muted">
-              {row.recipe.needs.map((need) => `${GROUP_TITLE[need.group]} ${formatKg((need.grams * row.meals) / 1000)} kg`).join(' · ')}
-            </p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              {status === 'done' ? (
-                <Pill tone="green">✓ Cooked · chilled ≤10°C</Pill>
-              ) : status === 'doing' ? (
-                <Pill tone="amber">Cooking</Pill>
-              ) : (
-                <Pill tone="grey">Up next</Pill>
-              )}
-              {row.recipe.allergens.length > 0 && (
-                <span className="text-[11px] font-semibold text-persimmon">Allergens: {row.recipe.allergens.join(', ')}</span>
-              )}
-            </div>
-            <details className="mt-2 text-[13px]">
-              <summary className="cursor-pointer font-semibold">Recipe steps</summary>
-              <ol className="mt-1 list-decimal space-y-0.5 pl-5">
-                {row.recipe.steps.map((step) => (
-                  <li key={step}>{step}</li>
-                ))}
-              </ol>
-            </details>
-            {status === 'todo' && (
-              <Primary disabled={!locked} onClick={() => markStop(`cook-${row.recipe.id}`, 'arrived')}>
-                Start cooking
-              </Primary>
-            )}
-            {status === 'doing' && <Primary onClick={() => markStop(`cook-${row.recipe.id}`, 'done')}>Done · move to chiller</Primary>}
-          </Card>
-        )
-      })}
-    </div>
-  )
-}
-
-/* 4. Pack: one box per buyer, labelled, then handed to the van. */
+/* 3. Pack: one box per buyer, labelled, then handed to the van. */
 function PackStage({ now }: { now: number }) {
   const engine = useApp((state) => state.engine)
   const markStop = useApp((state) => state.markStop)

@@ -18,7 +18,7 @@ export interface DemoStep {
   ja: string
   /** What the person on that phone just tapped, shown as a tap bubble inside the phone. */
   action?: string
-  kitchenTab?: 'orders' | 'receive' | 'cook' | 'pack'
+  kitchenTab?: 'orders' | 'receive' | 'pack'
   storeTab?: 'add' | 'sent'
   ms: number
   role: Role
@@ -222,15 +222,6 @@ export const DEMO: DemoStep[] = [
     role: 'kitchen',
     kitchenTab: 'receive',
     apply: (engine) => withMinute(engine, 1380, 0),
-  },
-  {
-    caption: '01:30 — Three cooks, three batches, chilled below 10°C within 90 minutes.',
-    ja: '01:30 調理中。3人で3品を順番に作り、90分以内に10℃以下まで冷ます。',
-    action: 'Started batch 2 · Ginger pork 40',
-    ms: 5000,
-    role: 'kitchen',
-    kitchenTab: 'cook',
-    apply: (engine) => withMinute(engine, 1530, 0),
   },
   {
     caption: '05:30 — Packed per buyer, labelled, and loaded into the cold van.',
