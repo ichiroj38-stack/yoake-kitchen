@@ -2,7 +2,7 @@
 
 Tonight's surplus, tomorrow's breakfast. Stores register unsold ingredients at closing, business buyers pre-order the meals those ingredients can make, and Yamabuki's idle kitchen cooks only what sold.
 
-Live URL: published by GitHub Actions to `https://<owner>.github.io/<repo>/` after this repo is pushed and Pages is set to deploy from Actions. Open the buyer view directly with `?role=buyer`.
+Live demo: https://yoake.hitotsunomichi.com/ (buyer view for judges: https://yoake.hitotsunomichi.com/?role=buyer). Hosted on Cloudflare Workers static assets; deploy with `npm run build && npx wrangler deploy`.
 
 All data is simulated. There are no real payments, kitchens, or deliveries.
 
