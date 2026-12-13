@@ -83,7 +83,7 @@ function orderShown(state: EngineState, buyerId: string, recipeId: string) {
 
 export const DEMO: DemoStep[] = [
   {
-    caption: "16:00 — Toyonaka store pre-registers tonight's surplus. The live menu is about to appear.",
+    caption: "16:00 — Store view: Toyonaka store logs tonight's surplus. The AI offers only 73% of it for sale, so we never oversell.",
     ja: '豊中店の店員が、今夜余りそうな食材を登録。',
     action: 'Tapped “Use my usual amounts” → “Confirm supply”',
     storeTab: 'sent',
@@ -93,14 +93,14 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => preRegisterStore(applyClock(engine, '16:00'), 'a'),
   },
   {
-    caption: 'Buyer view: dishes appear with real quantities from the shared ingredient pool.',
+    caption: 'The live menu updates instantly from the shared ingredient pool.',
     ja: '注文アプリに、作れる料理と食数がその場で出る。',
     ms: 4000,
     role: 'buyer',
     apply: (engine) => engine,
   },
   {
-    caption: 'Suita store pre-registers. Counts rise — potatoes, onions, and chicken are shared.',
+    caption: 'Suita store logs surplus. Shared potatoes, onions and chicken lift every recipe that uses them.',
     ja: '吹田店も登録。共通の食材が増え、食数が伸びる。',
     action: 'Tapped “Confirm supply” · 4 crates',
     storeTab: 'sent',
@@ -110,7 +110,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => preRegisterStore(engine, 'b'),
   },
   {
-    caption: 'Takatsuki store pre-registers. Tomato risotto just became available.',
+    caption: 'Takatsuki store logs tomatoes. Tomato risotto unlocks once it reaches 10 portions.',
     ja: '高槻店の登録で、トマトリゾットが注文できるようになった。',
     action: 'Tapped “Confirm supply” · 3 crates',
     storeTab: 'sent',
@@ -120,14 +120,14 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => preRegisterStore(engine, 'c'),
   },
   {
-    caption: 'The menu grows while you watch. Nothing was discounted, and nothing left the shelf early.',
+    caption: 'Dishes under 10 portions stay hidden. Nothing is discounted, nothing leaves the shelf early.',
     ja: '店の登録に合わせて、メニューがリアルタイムに増える。',
     ms: 3500,
     role: 'buyer',
     apply: (engine) => engine,
   },
   {
-    caption: '18:30 — Kansai Precision checks out 30 × Curry. The card is on hold until 22:00.',
+    caption: '18:30 — Buyer view: a factory orders 30 curries. Payment is held until the 22:00 cut-off.',
     ja: '工場の担当者がカレー30食をカートへ。支払いは22:00まで仮押さえ。',
     action: 'Tapped Curry → 30 meals → “Add to cart”',
     ms: 4000,
@@ -138,7 +138,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => applyClock(engine, '18:30'),
   },
   {
-    caption: 'Order held. Nikujaga dropped — it shares potatoes and onions with curry.',
+    caption: 'The platform locks those ingredients. Nikujaga drops, because it shares potatoes and onions.',
     ja: '注文が入ると、材料を共有する肉じゃがの食数が減る。',
     action: 'Tapped “Place order”',
     ms: 4500,
@@ -148,7 +148,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => order(engine, 'factory', 'curry', 30),
   },
   {
-    caption: 'Baseball Club checks out 40 × Ginger pork.',
+    caption: 'A university baseball club orders 40 Ginger pork bowls.',
     ja: '野球部が生姜焼き40食を注文。',
     action: 'Tapped Ginger pork → 40 meals',
     ms: 3500,
@@ -159,7 +159,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => engine,
   },
   {
-    caption: 'Ginger pork is held. Nikujaga drops again — pork, potatoes, and onions are shared.',
+    caption: 'Every recipe sharing pork, potatoes or onions updates at once.',
     ja: '豚肉・じゃがいもを使う料理の食数が、さらに減る。',
     action: 'Tapped “Place order”',
     ms: 5000,
@@ -169,7 +169,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => order(engine, 'club', 'ginger', 40),
   },
   {
-    caption: '19:30 — Minoh Dorm orders Tomato risotto until it sells out.',
+    caption: '19:30 — A dorm orders Tomato risotto until it sells out.',
     ja: '寮がトマトリゾットを注文し、売り切れに。',
     action: 'Tapped Tomato risotto → “Order all 30”',
     ms: 5000,
@@ -179,7 +179,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => orderShown(applyClock(engine, '19:30'), 'dorm', 'risotto'),
   },
   {
-    caption: '20:00 — Amagasaki store registers surplus. Tomato risotto comes back.',
+    caption: '20:00 — Amagasaki store logs surplus. Tomato risotto is back on the menu.',
     ja: '尼崎店の登録で、売り切れたリゾットが復活。',
     action: 'Tapped “Confirm supply” · 2 crates',
     storeTab: 'sent',
@@ -189,7 +189,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => preRegisterStore(applyClock(engine, '20:00'), 'd'),
   },
   {
-    caption: 'Back on the menu. Sold out is not a dead end — capacity is live.',
+    caption: 'Sold out is not a dead end. Capacity is live.',
     ja: '売り切れでも終わりではない。食数は常に今の在庫から計算される。',
     ms: 3000,
     role: 'buyer',
@@ -197,7 +197,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => engine,
   },
   {
-    caption: "21:00 closing — the Suita store's cabbage comes in short. The engine reallocates from Takatsuki store.",
+    caption: "21:00 closing — Suita's cabbage comes in short. The engine reallocates from Takatsuki store automatically.",
     ja: '21:00の閉店時、吹田店のキャベツが足りず、高槻店の分に自動で振り替え。',
     action: 'Tapped “Confirm kg at closing”',
     storeTab: 'sent',
@@ -207,7 +207,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => confirmNight(applyClock(engine, '21:00')),
   },
   {
-    caption: '22:00 cut-off. Holds are captured. Here is the kitchen plan, the pick list, and the labels.',
+    caption: '22:00 cut-off — Payments clear automatically, and the system prints the kitchen prep sheet and allergen labels.',
     ja: '22:00に注文締切。支払いが確定し、厨房の製造計画が固まる。',
     kitchenTab: 'plan',
     ms: 6000,
@@ -215,7 +215,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => applyClock(engine, '22:00'),
   },
   {
-    caption: '23:00 — Crates arrive at the hub and are weighed. Amagasaki is 14% under what it confirmed: flagged, and paid on the weighed kg.',
+    caption: '23:00 — Every crate is weighed. Amagasaki store is 14% short, so it is flagged and paid only for what arrived.',
     ja: '23:00 厨房で全店の箱を計量。尼崎店は申告より14%少なく、差分は支払われない。数をごまかしても得をしない仕組み。',
     action: 'Scanned crate labels and weighed 4 stores',
     ms: 6500,
@@ -224,7 +224,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => withMinute(engine, 1380, 0),
   },
   {
-    caption: '01:30 — Cooking. Three cooks, three batches, chilled below 10°C within 90 minutes.',
+    caption: '01:30 — Three cooks, three batches, chilled below 10°C within 90 minutes.',
     ja: '01:30 調理中。3人で3品を順番に作り、90分以内に10℃以下まで冷ます。',
     action: 'Started batch 2 · Ginger pork 40',
     ms: 5000,
@@ -233,7 +233,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => withMinute(engine, 1530, 0),
   },
   {
-    caption: '05:30 — Packed per buyer with labels and loaded into the cold van. Each buyer gets a delivery code.',
+    caption: '05:30 — Packed per buyer, labelled, and loaded into the cold van.',
     ja: '05:30 注文ごとに箱詰めし、保冷車で出発。受け取り時は4桁のコードで確認。',
     action: 'Tapped “Van loaded” · 3 drops',
     ms: 5000,
@@ -242,7 +242,7 @@ export const DEMO: DemoStep[] = [
     apply: (engine) => withMinute(applyClock(engine, '04:00'), 1770, 0),
   },
   {
-    caption: '07:30 — Delivered. Meals sold, yen created, incineration avoided.',
+    caption: '07:30 — Delivered. Meals sold, revenue to Yamabuki, waste avoided.',
     ja: '07:30 配達完了。売れた食数・売上・減らせた廃棄が並ぶ。',
     ms: 6000,
     role: 'impact',

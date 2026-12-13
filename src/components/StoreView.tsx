@@ -168,9 +168,9 @@ export function StoreView() {
 
   const store = STORES.find((row) => row.id === storeId)
   const storeHeader = (
-    <div className="mt-2 rounded-xl bg-white/15 px-3 py-2">
+    <div className="mt-3 rounded-xl bg-cream px-3 py-2">
       <p className="text-sm font-semibold">{store?.name}</p>
-      <p className="text-[11px] text-white/75">Signed in as night manager · handover at {store?.address}</p>
+      <p className="text-[11px] text-muted">Signed in as night manager · handover at {store?.address}</p>
     </div>
   )
 
@@ -775,7 +775,7 @@ function ConfirmSheet({
             const code = String(1000 + Math.floor(Math.random() * 9000))
             setError(onConfirm({ method, slot, crates, chilled, staff: staff.trim() || 'Store staff', code, kg: Math.round(kg * 10) / 10 }))
           }}
-          className="mt-3 min-h-12 w-full rounded-full bg-persimmon font-semibold text-white"
+          className="mt-3 min-h-12 w-full rounded-full bg-ink font-semibold text-white"
         >
           Confirm supply · {formatKg(kg)} kg
         </button>

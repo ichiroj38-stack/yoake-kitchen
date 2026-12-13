@@ -142,7 +142,7 @@ export function Showcase() {
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: ACCENT[phone.role] === '#141c2b' ? '#8fa3c7' : ACCENT[phone.role] }} />
                 <span>
                   <span className="block text-sm font-semibold">
-                    {phone.title} <span className="font-normal text-cream/60">· {phone.ja}</span>
+                    {phone.title}
                   </span>
                   <span className="block text-[11px] text-cream/60">{phone.who}</span>
                 </span>
@@ -173,8 +173,7 @@ export function Showcase() {
               {demoIndex}/{DEMO.length}
             </span>
             <div>
-              <p className="text-xl font-semibold leading-snug">{step?.ja ?? caption}</p>
-              {step && <p className="text-sm text-cream/70">{caption}</p>}
+              <p className="text-2xl font-semibold leading-snug">{caption}</p>
             </div>
           </div>
         </div>

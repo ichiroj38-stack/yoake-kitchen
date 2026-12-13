@@ -2,16 +2,16 @@
 
 @theme {
   --font-sans: "Figtree", "Segoe UI", sans-serif;
-  --font-display: "Literata", Palatino, serif;
-  --color-ink: #1c1915;
-  --color-cream: #f3eee4;
-  --color-paper: #fffaf3;
-  --color-persimmon: #e15b2a;
-  --color-matcha: #215c43;
-  --color-night: #141c2b;
-  --color-gold: #d7a441;
-  --color-line: #e4d9c8;
-  --color-muted: #6d6458;
+  --font-display: "Figtree", "Segoe UI", sans-serif;
+  --color-ink: #000000;
+  --color-cream: #f3f3f3;
+  --color-paper: #ffffff;
+  --color-persimmon: #e11900;
+  --color-matcha: #05a357;
+  --color-night: #000000;
+  --color-gold: #ffc043;
+  --color-line: #e8e8e8;
+  --color-muted: #6b6b6b;
 }
 
 body {
@@ -113,3 +113,5 @@ body {
 .tap-bubble { animation: tap-in 4.2s ease-out forwards; }
 @keyframes tap-ring { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.55) } 100% { box-shadow: 0 0 0 14px rgba(255,255,255,0) } }
 .tap-dot { animation: tap-ring 1s ease-out 3; }
+
+.font-display { font-weight: 700; letter-spacing: -0.02em; }

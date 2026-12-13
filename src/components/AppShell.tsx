@@ -65,20 +65,20 @@ export function AppShell({
 
   return (
     <div className={`relative mx-auto flex min-h-dvh max-w-[440px] flex-col bg-cream ${embedded ? '' : 'sm:my-4 sm:min-h-[calc(100dvh-2rem)] sm:overflow-hidden sm:rounded-[28px] sm:shadow-xl'}`}>
-      <header className="sticky top-0 z-30 px-4 pb-3 pt-3 text-white" style={{ background: ACCENT[role] }}>
+      <header className="sticky top-0 z-30 border-b border-line bg-white px-4 pb-3 pt-3 text-ink">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold">{appName}</p>
-          <span className="flex items-center gap-1.5 text-[11px] text-white/80">
-            <span className={`h-2 w-2 rounded-full ${live === 'live' ? 'live-dot bg-[#3ccf8e]' : 'bg-white/40'}`} />
+          <p className="flex items-center gap-2 text-sm font-bold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: ACCENT[role] }} />{appName}</p>
+          <span className="flex items-center gap-1.5 text-[11px] text-muted">
+            <span className={`h-2 w-2 rounded-full ${live === 'live' ? 'live-dot bg-[#3ccf8e]' : 'bg-line'}`} />
             {live === 'live' ? 'Live' : live === 'connecting' ? 'Connecting' : 'Offline'}
           </span>
         </div>
         <div className="mt-2 flex items-end justify-between gap-3">
           <div>
-            <p className="font-display text-3xl leading-none tabular-nums">{fmtMinute(now)}</p>
-            <p className="mt-1 text-[11px] text-white/70">{dayOf(now)}</p>
+            <p className="font-display text-4xl leading-none tabular-nums">{fmtMinute(now)}</p>
+            <p className="mt-1 text-[11px] text-muted">{dayOf(now)}</p>
           </div>
-          <div className={`rounded-2xl px-3 py-1.5 text-right ${countdown.tone === 'soon' ? 'bg-gold text-night' : 'bg-white/15'}`}>
+          <div className={`rounded-2xl px-3 py-1.5 text-right ${countdown.tone === 'soon' ? 'bg-gold text-black' : 'bg-cream'}`}>
             <p className="text-[11px] leading-tight opacity-90">{countdown.headline}</p>
             <p className="text-lg font-semibold leading-tight tabular-nums">
               {countdown.left == null ? '—' : `in ${fmtLeft(countdown.left)}`}

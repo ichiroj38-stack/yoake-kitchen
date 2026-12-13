@@ -63,7 +63,7 @@ export function BuyerView() {
 
   const buyerSelect = (
     <select
-      className="mt-2 w-full rounded-xl border-0 bg-white/15 px-3 py-2 text-sm font-semibold text-white"
+      className="mt-3 w-full rounded-full border-0 bg-cream px-4 py-2.5 text-sm font-bold text-ink"
       value={buyerId}
       disabled={demoRunning}
       onChange={(event) => setSelectedBuyer(event.target.value)}
