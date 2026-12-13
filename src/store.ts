@@ -24,9 +24,6 @@ interface Data {
   selectedBuyerId: string
   cart: CartLine[]
   buyerPanel: 'menu' | 'cart' | 'orders'
-  cardNumber: string
-  cardExpiry: string
-  cardName: string
   formError: string | null
   demoCaption: string | null
   demoRunning: boolean
@@ -53,7 +50,6 @@ interface Actions {
   setSelectedStore: (storeId: string) => void
   setSelectedBuyer: (buyerId: string) => void
   setBuyerPanel: (panel: Data['buyerPanel']) => void
-  setCard: (patch: Partial<Pick<Data, 'cardNumber' | 'cardExpiry' | 'cardName'>>) => void
   setChart: (storeId: string, group: Group) => void
   addToCart: (recipeId: string, meals: number) => void
   setCartMeals: (recipeId: string, meals: number) => void
@@ -78,9 +74,6 @@ export function roleFromUrl(): Role | null {
   return isRole(value) ? value : null
 }
 
-// Each app has its own URL now, so the role is never written back to the address bar.
-function writeRole(_role: Role) {}
-
 function blank(demoRunId: number): Data {
   return {
     engine: createEngine(),
@@ -89,9 +82,6 @@ function blank(demoRunId: number): Data {
     selectedBuyerId: 'factory',
     cart: [],
     buyerPanel: 'menu',
-    cardNumber: '4242 4242 4242 4242',
-    cardExpiry: '12/28',
-    cardName: 'Yamabuki Buyer',
     formError: null,
     demoCaption: null,
     demoRunning: false,
@@ -113,6 +103,23 @@ type Step = (engine: EngineState) => Result
 
 export const appPath = typeof window === 'undefined' ? '/' : window.location.pathname.replace(/\/+$/, '') || '/'
 export const isJudge = appPath === '/order'
+
+/**
+ * Presenter mode: only the presenter's laptop can run the demo, reset the night or move the clock.
+ * Open "/?host=1" once on that laptop (it is remembered there); "/?host=0" turns it off.
+ * This keeps judges from resetting the shared night by accident; it is not a security boundary.
+ */
+export const isHost = (() => {
+  if (typeof window === 'undefined') return false
+  const flag = new URLSearchParams(window.location.search).get('host')
+  try {
+    if (flag === '1') window.localStorage.setItem('yoake-host', '1')
+    if (flag === '0') window.localStorage.removeItem('yoake-host')
+    return window.localStorage.getItem('yoake-host') === '1'
+  } catch {
+    return flag === '1'
+  }
+})()
 
 let serverVersion = 0
 let online = false
@@ -255,7 +262,6 @@ export const useApp = create<AppState>()(
       ...blank(1),
       role: isJudge ? 'buyer' : roleFromUrl() ?? 'store',
       setRole: (role) => {
-        writeRole(role)
         set({ role, demoCaption: get().demoRunning ? get().demoCaption : null })
       },
       setTime: (minute, speed) => {
@@ -283,7 +289,6 @@ export const useApp = create<AppState>()(
       setSelectedStore: (storeId) => set({ selectedStoreId: storeId }),
       setSelectedBuyer: (buyerId) => set({ selectedBuyerId: buyerId, cart: [], buyerPanel: 'menu', formError: null }),
       setBuyerPanel: (panel) => set({ buyerPanel: panel, formError: null }),
-      setCard: (patch) => set(patch),
       setCheckout: (patch) => set(patch),
       markStop: (stopId, status) => {
         commit((engine) => ({ ok: true, state: { ...engine, driverLog: { ...(engine.driverLog ?? {}), [stopId]: status } } }))
@@ -339,7 +344,6 @@ export const useApp = create<AppState>()(
       },
       reset: () => {
         localEpoch += 1
-        writeRole('store')
         const fresh = blank(localEpoch)
         set({ ...fresh, live: get().live, scheduled: [] })
         commit(force(fresh.engine))
@@ -350,7 +354,6 @@ export const useApp = create<AppState>()(
         const fresh = blank(epoch)
         set({ ...fresh, live: get().live, demoRunning: true, demoCaption: 'Starting the night…', demoIndex: 0 })
         commit(force(fresh.engine))
-        writeRole('store')
         for (let index = 0; index < DEMO.length; index += 1) {
           if (localEpoch !== epoch) return
           const step = DEMO[index]
@@ -365,7 +368,6 @@ export const useApp = create<AppState>()(
             return
           }
           if (localEpoch !== epoch) return
-          writeRole(step.role)
           commit(force(engine))
           set({
             role: step.role,
@@ -396,9 +398,6 @@ export const useApp = create<AppState>()(
         selectedBuyerId: state.selectedBuyerId,
         cart: state.cart,
         buyerPanel: state.buyerPanel,
-        cardNumber: state.cardNumber,
-        cardExpiry: state.cardExpiry,
-        cardName: state.cardName,
         chartStoreId: state.chartStoreId,
         chartGroup: state.chartGroup,
         scheduled: state.scheduled,
