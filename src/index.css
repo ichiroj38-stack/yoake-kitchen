@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Figtree", "Segoe UI", sans-serif;
+  --font-display: "Literata", Palatino, serif;
+  --color-ink: #1c1915;
+  --color-cream: #f3eee4;
+  --color-paper: #fffaf3;
+  --color-persimmon: #e15b2a;
+  --color-matcha: #215c43;
+  --color-night: #141c2b;
+  --color-gold: #d7a441;
+  --color-line: #e4d9c8;
+  --color-muted: #6d6458;
+}
+
+body {
+  margin: 0;
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+@keyframes meal-pop {
+  from {
+    transform: translateY(8px);
+    opacity: 0.25;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.meal-pop {
+  animation: meal-pop 0.35s ease;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.rise {
+  animation: rise 0.45s ease;
+}
+
+@keyframes pulse-dot {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.live-dot {
+  animation: pulse-dot 1.6s ease infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meal-pop,
+  .rise,
+  .live-dot {
+    animation: none;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+  }
+
+  .label-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
+  }
+}
