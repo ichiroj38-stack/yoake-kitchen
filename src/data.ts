@@ -102,10 +102,10 @@ export const BUYERS: Buyer[] = [
   },
   {
     id: 'club',
-    name: 'Osaka Univ. Baseball Club',
+    name: 'Hokusetsu College Baseball Club',
     shortName: 'Baseball Club',
     type: 'club',
-    dropAddress: 'Osaka University Toyonaka campus, clubhouse',
+    dropAddress: 'Hokusetsu College, clubhouse',
   },
   {
     id: 'dorm',
@@ -119,7 +119,7 @@ export const BUYERS: Buyer[] = [
     name: 'Umeda Logistics Office',
     shortName: 'Umeda Logistics',
     type: 'office',
-    dropAddress: 'Grand Front, 4-20 Ofuka-cho, Kita-ku, Osaka',
+    dropAddress: '4-20 Ofuka-cho, Kita-ku, Osaka',
   },
 ]
 

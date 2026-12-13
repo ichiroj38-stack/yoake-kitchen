@@ -17,30 +17,30 @@ npm run dev
 
 The app is the `yoake` project. `npm test` checks the reservation engine and the scripted demo.
 
-## Screenshots
+## Screenshot
 
-![Store closing list](docs/store.png)
+The 22:00 cut-off: payments are captured and the kitchen gets its prep sheet and allergen labels.
 
-![Buyer live menu](docs/buyer.png)
-
-![Kitchen plan and labels](docs/kitchen.png)
-
-![Impact](docs/impact.png)
+![Three apps at the 22:00 cut-off](docs/demo-cutoff.jpg)
 
 ## Demo flow
 
-Press **Run demo**. It takes about 78 seconds and drives the real store:
+Press **Run demo** on the home page. It takes about 89 seconds; the phone being used lights up and a caption explains each step.
 
-1. 16:00 — Store A pre-registers and menu cards appear.
-2. Stores B and C pre-register. More dishes appear and counts rise.
-3. 18:30 — The factory orders 30 × Curry. The club orders 40 × Ginger pork. Nikujaga drops because they share potatoes, onions, and pork.
-4. 19:30 — The dorm orders Tomato risotto until it sells out.
-5. 20:00 — Store D registers and Tomato risotto comes back.
-6. 21:00 — Store B confirms less cabbage than orders had reserved. The shortfall moves to Store C.
-7. 22:00 — Ordering locks, card holds are captured, and the kitchen plan and labels appear.
-8. 07:30 — Orders are delivered and the impact tiles count up.
+1. 16:00 — Store view: stores log tonight's likely leftovers from a per-category list pre-filled from stock data. Only 73% (a forecast cap) is offered for sale, so we never oversell, and the buyer menu updates instantly.
+2. 18:30 — Buyer view: a factory orders 50 curries. Those ingredients are locked, every recipe sharing them drops, and dishes under 10 portions are hidden.
+3. 19:30–20:00 — A dorm orders Tomato risotto until it sells out; another store logs surplus and it comes back.
+4. 21:00 — Closing count in packs. A short store is covered from another store automatically.
+5. 22:00 — Cut-off. Payments are captured and the kitchen prints the prep sheet and allergen labels.
+6. 23:00 — Crates are weighed. A store 14% short is flagged and paid only for what arrived.
+7. 01:30–05:30 — Cooking, chilling, packing per buyer, dispatch.
+8. 07:30 — Delivered. Meals sold, revenue to Yamabuki, waste avoided.
 
-Open Store and Buyer in two windows on the same laptop. Registrations and orders show up in both via `BroadcastChannel`.
+## Security and data
+
+- No real people, companies, payments or personal data. Names and addresses are fictional.
+- No accounts: anyone with the link can act as any store or buyer on one shared demo night. A real rollout would put staff sign-in and company accounts in front of this.
+- The server accepts only versioned writes under 900 KB, so two people cannot sell the same ingredients twice.
 
 ## Assumptions
 
@@ -50,4 +50,4 @@ Open Store and Buyer in two windows on the same laptop. Registrations and orders
 - Before 14 days of history, the sellable ratio defaults to 0.73, from the case's ±27% forecast error. With 28 seeded days, the app uses the 10th percentile instead (78% in the seed).
 - The "scaled to 85 stores: ~¥150m per year" line is an assumption for the pitch, not a calculation from tonight's orders.
 - Collection temperatures are a mock log between 3°C and 8°C. Anything above 10°C would be flagged.
-- Card checkout is a simulated hold. The test number is prefilled and is not validated beyond being non-empty.
+- Checkout is simulated: no card details are collected and nothing is charged.

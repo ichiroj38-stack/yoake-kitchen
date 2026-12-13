@@ -18,7 +18,7 @@ export interface DemoStep {
   ja: string
   /** What the person on that phone just tapped, shown as a tap bubble inside the phone. */
   action?: string
-  kitchenTab?: 'plan' | 'prep' | 'checkin' | 'dispatch'
+  kitchenTab?: 'orders' | 'receive' | 'cook' | 'pack'
   storeTab?: 'add' | 'sent'
   ms: number
   role: Role
@@ -209,7 +209,7 @@ export const DEMO: DemoStep[] = [
   {
     caption: '22:00 cut-off — Payments clear automatically, and the system prints the kitchen prep sheet and allergen labels.',
     ja: '22:00に注文締切。支払いが確定し、厨房の製造計画が固まる。',
-    kitchenTab: 'plan',
+    kitchenTab: 'orders',
     ms: 6000,
     role: 'kitchen',
     apply: (engine) => applyClock(engine, '22:00'),
@@ -220,7 +220,7 @@ export const DEMO: DemoStep[] = [
     action: 'Scanned crate labels and weighed 4 stores',
     ms: 6500,
     role: 'kitchen',
-    kitchenTab: 'checkin',
+    kitchenTab: 'receive',
     apply: (engine) => withMinute(engine, 1380, 0),
   },
   {
@@ -229,7 +229,7 @@ export const DEMO: DemoStep[] = [
     action: 'Started batch 2 · Ginger pork 40',
     ms: 5000,
     role: 'kitchen',
-    kitchenTab: 'plan',
+    kitchenTab: 'cook',
     apply: (engine) => withMinute(engine, 1530, 0),
   },
   {
@@ -238,7 +238,7 @@ export const DEMO: DemoStep[] = [
     action: 'Tapped “Van loaded” · 3 drops',
     ms: 5000,
     role: 'kitchen',
-    kitchenTab: 'dispatch',
+    kitchenTab: 'pack',
     apply: (engine) => withMinute(applyClock(engine, '04:00'), 1770, 0),
   },
   {
