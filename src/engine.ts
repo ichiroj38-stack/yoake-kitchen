@@ -256,6 +256,7 @@ export function preRegisterMany(state: EngineState, entries: RegisterInput[]): R
       current.expiry = entry.expiry
       current.sku = entry.sku
       current.photo = entry.photo
+      current.expirySource = entry.expirySource
     } else {
       next.lots.push({
         id: `lot-${entry.storeId}-${entry.group}`,
@@ -268,6 +269,7 @@ export function preRegisterMany(state: EngineState, entries: RegisterInput[]): R
         reservedG: 0,
         sku: entry.sku,
         photo: entry.photo,
+        expirySource: entry.expirySource,
       })
     }
     total += entry.preKg
@@ -419,7 +421,7 @@ function allocate(state: EngineState, group: Group, grams: number) {
 
 export function placeOrder(
   state: EngineState,
-  input: { buyerId: string; recipeId: string; meals: number },
+  input: { buyerId: string; recipeId: string; meals: number; fulfilment?: 'delivery' | 'pickup'; payment?: 'card' | 'invoice' },
 ): Result {
   const recipe = recipeById(input.recipeId)
   const buyer = BUYERS.find((row) => row.id === input.buyerId)
@@ -450,6 +452,8 @@ export function placeOrder(
     buyerId: buyer.id,
     recipeId: recipe.id,
     meals: input.meals,
+    fulfilment: input.fulfilment ?? 'delivery',
+    payment: input.payment ?? 'card',
     status: 'held',
     paymentStatus: 'authorized',
     createdAt: clockToIso(next.clock),
@@ -469,7 +473,7 @@ export function placeOrder(
 
 export function placeOrders(
   state: EngineState,
-  lines: { buyerId: string; recipeId: string; meals: number }[],
+  lines: { buyerId: string; recipeId: string; meals: number; fulfilment?: 'delivery' | 'pickup'; payment?: 'card' | 'invoice' }[],
 ): Result {
   if (lines.length === 0) return { ok: false, error: 'Your cart is empty.' }
   let current = state

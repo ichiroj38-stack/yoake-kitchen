@@ -44,6 +44,10 @@ export interface SurplusLot {
   reservedG: number
   sku?: string
   photo?: string
+  /** How the expiry was captured: scanned from the shelf label, or typed. */
+  expirySource?: 'label' | 'manual'
+  /** Kitchen-weighed kg on receipt (verification). */
+  receivedKg?: number
 }
 
 export interface Recipe {
@@ -71,6 +75,8 @@ export interface Order {
   buyerId: string
   recipeId: string
   meals: number
+  fulfilment?: 'delivery' | 'pickup'
+  payment?: 'card' | 'invoice'
   status: OrderStatus
   paymentStatus: PaymentStatus
   createdAt: string
@@ -145,4 +151,5 @@ export interface RegisterInput {
   expiry: string
   sku?: string
   photo?: string
+  expirySource?: 'label' | 'manual'
 }

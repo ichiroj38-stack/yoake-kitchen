@@ -9,7 +9,7 @@ import { AppShell } from './AppShell'
 /** Kitchen app: watches orders come in, then turns them into a pick list and cooking plan. */
 export function KitchenView() {
   const engine = useApp((state) => state.engine)
-  const [tab, setTab] = useState<'orders' | 'prep'>('orders')
+  const [tab, setTab] = useState<'orders' | 'prep' | 'checkin'>('orders')
   const active = engine.orders.filter((order) => order.status !== 'cancelled')
   const locked = engine.cutOffApplied
   const totalMeals = active.reduce((sum, order) => sum + order.meals, 0)
@@ -41,9 +41,10 @@ export function KitchenView() {
       tabs={[
         { id: 'orders', label: 'Orders', icon: '🧾', badge: active.length },
         { id: 'prep', label: 'Pickup & prep', icon: '🔪' },
+        { id: 'checkin', label: 'Check-in', icon: '⚖️' },
       ]}
       active={tab}
-      onTab={(id) => setTab(id as 'orders' | 'prep')}
+      onTab={(id) => setTab(id as 'orders' | 'prep' | 'checkin')}
     >
       <div className="mb-3 grid grid-cols-2 gap-2">
         <div className="rounded-2xl bg-paper p-3 shadow-sm">
@@ -122,6 +123,62 @@ export function KitchenView() {
           )}
         </div>
       )}
+      {tab === 'checkin' && <CheckIn />}
     </AppShell>
+  )
+}
+
+/* Simulated kitchen scale readings (demo). Store D is short on purpose to show what happens. */
+const SCALE: Record<string, number> = { a: 0.99, b: 1.01, c: 0.98, d: 0.86, hub: 1 }
+const TOLERANCE = 0.05
+
+function CheckIn() {
+  const engine = useApp((state) => state.engine)
+  if (!engine.cutOffApplied) {
+    return (
+      <div className="space-y-2 text-sm">
+        <p className="rounded-2xl bg-paper p-3 shadow-sm">Check-in starts when the driver arrives (21:00–23:00).</p>
+        <p className="text-xs leading-relaxed text-muted">
+          Every crate is weighed on arrival and its label is checked. Stores are paid on the weighed kg, not on what they typed, so
+          over-stating has no upside.
+        </p>
+      </div>
+    )
+  }
+  const stores = [...new Set(engine.lots.map((lot) => lot.storeId))]
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-muted">Weighed on arrival vs what each store confirmed. Tolerance ±5%.</p>
+      {stores.map((storeId) => {
+        const lots = engine.lots.filter((lot) => lot.storeId === storeId)
+        const declared = lots.reduce((sum, lot) => sum + (lot.confirmedKg ?? lot.preKg), 0)
+        const weighed = Math.round(declared * (SCALE[storeId] ?? 1) * 10) / 10
+        const diff = declared ? weighed / declared - 1 : 0
+        const ok = Math.abs(diff) <= TOLERANCE
+        const typed = lots.filter((lot) => lot.expirySource === 'manual').length
+        return (
+          <div key={storeId} className={`rounded-2xl border p-3 ${ok ? 'border-line bg-paper' : 'border-persimmon bg-persimmon/5'}`}>
+            <div className="flex items-center justify-between">
+              <p className="font-semibold">{storeById(storeId)?.shortName}</p>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${ok ? 'bg-matcha/15 text-matcha' : 'bg-persimmon text-white'}`}>
+                {ok ? '✓ Matches' : `⚠ ${Math.round(diff * 100)}%`}
+              </span>
+            </div>
+            <p className="mt-1 text-sm tabular-nums">
+              Confirmed {formatKg(declared)} kg → weighed {formatKg(weighed)} kg
+            </p>
+            <p className="text-xs text-muted">
+              Use-by: {lots.length - typed} from label{typed ? ` · ${typed} typed, checked by hand` : ' · all verified'}
+            </p>
+            {!ok && (
+              <p className="mt-2 text-xs leading-relaxed">
+                Flagged. The store is paid on {formatKg(weighed)} kg, and its forecast for the next 28 nights uses this shortfall, so
+                fewer of its kilos are offered to buyers until it is accurate again.
+              </p>
+            )}
+          </div>
+        )
+      })}
+    </div>
   )
 }

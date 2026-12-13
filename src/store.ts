@@ -35,11 +35,14 @@ interface Data {
   chartStoreId: string
   chartGroup: Group
   scheduled: ScheduledLine[]
+  fulfilment: 'delivery' | 'pickup'
+  payment: 'card' | 'invoice'
   live: 'connecting' | 'live' | 'local'
   syncNote: string | null
 }
 
 interface Actions {
+  setCheckout: (patch: Partial<Pick<Data, 'fulfilment' | 'payment'>>) => void
   setTime: (minute: number, speed?: number) => void
   driveClock: () => void
   registerMany: (entries: RegisterInput[]) => string | null
@@ -96,6 +99,8 @@ function blank(demoRunId: number): Data {
     chartStoreId: 'b',
     chartGroup: 'cabbage',
     scheduled: [],
+    fulfilment: 'delivery',
+    payment: 'card',
     live: 'connecting',
     syncNote: null,
   }
@@ -278,6 +283,7 @@ export const useApp = create<AppState>()(
       setSelectedBuyer: (buyerId) => set({ selectedBuyerId: buyerId, cart: [], buyerPanel: 'menu', formError: null }),
       setBuyerPanel: (panel) => set({ buyerPanel: panel, formError: null }),
       setCard: (patch) => set(patch),
+      setCheckout: (patch) => set(patch),
       setChart: (storeId, group) => set({ chartStoreId: storeId, chartGroup: group }),
       addToCart: (recipeId, meals) => {
         const recipe = recipeById(recipeId)
@@ -292,7 +298,7 @@ export const useApp = create<AppState>()(
         const cart = existing
           ? get().cart.map((line) => (line.recipeId === recipeId ? { ...line, meals: next } : line))
           : [...get().cart, { recipeId, meals }]
-        set({ cart, buyerPanel: 'cart', formError: null })
+        set({ cart, formError: null })
       },
       setCartMeals: (recipeId, meals) => {
         if (meals <= 0) {
@@ -306,11 +312,12 @@ export const useApp = create<AppState>()(
       schedule: (lines) => set({ scheduled: [...get().scheduled, ...lines] }),
       confirmKg: (lotId, confirmedKg) => commit((engine) => confirmLot(engine, lotId, confirmedKg)),
       checkout: () => {
-        if (!get().cardNumber.trim()) {
-          set({ formError: 'Enter a card number.' })
-          return
-        }
-        const lines = get().cart.map((line) => ({ ...line, buyerId: get().selectedBuyerId }))
+        const lines = get().cart.map((line) => ({
+          ...line,
+          buyerId: get().selectedBuyerId,
+          fulfilment: get().fulfilment,
+          payment: get().payment,
+        }))
         const error = commit((engine) => placeOrders(engine, lines))
         if (error) {
           set({ formError: error })

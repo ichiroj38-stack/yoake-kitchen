@@ -512,3 +512,37 @@ export const PICKUP_DATES = [
 ]
 
 export const PICKUP_SLOTS = ['21:00–22:00', '22:00–23:00']
+
+/* ---------- Menu presentation (buyer app) ---------- */
+
+export const MENU_CATEGORIES = [
+  { id: 'all', label: 'All', icon: '🍽️' },
+  { id: 'rice', label: 'Rice bowls', icon: '🍛' },
+  { id: 'bento', label: 'Bento', icon: '🍱' },
+  { id: 'light', label: 'Onigiri & soup', icon: '🍙' },
+  { id: 'bakery', label: 'Bakery', icon: '🥪' },
+] as const
+
+export type MenuCategory = (typeof MENU_CATEGORIES)[number]['id']
+
+export const DISH_INFO: Record<string, { category: MenuCategory; icon: string; bg: string; blurb: string }> = {
+  curry: { category: 'rice', icon: '🍛', bg: '#f4c76b', blurb: 'Mild chicken curry over rice. A night-shift favourite.' },
+  nikujaga: { category: 'bento', icon: '🍲', bg: '#e9b98f', blurb: 'Pork and potato simmered in soy, with rice.' },
+  ginger: { category: 'rice', icon: '🥢', bg: '#d9a06b', blurb: 'Ginger pork and crisp cabbage over rice.' },
+  risotto: { category: 'rice', icon: '🍅', bg: '#ef8f7a', blurb: 'Creamy tomato risotto. Vegetarian.' },
+  onigiri: { category: 'light', icon: '🍙', bg: '#c9d9c1', blurb: 'Two salmon onigiri and a cup of miso soup.' },
+  'salmon-bento': { category: 'bento', icon: '🐟', bg: '#f2b49c', blurb: 'Grilled salmon, cabbage slaw and rice.' },
+  minestrone: { category: 'light', icon: '🥣', bg: '#f0a77e', blurb: 'Big jar of vegetable minestrone. Vegan.' },
+  toast: { category: 'bakery', icon: '🍞', bg: '#f1d49a', blurb: 'Thick French toast, two slices per box.' },
+  sandwich: { category: 'bakery', icon: '🥪', bg: '#e8d6a8', blurb: 'Chicken, tomato and greens on soft bread.' },
+}
+
+export const FULFILMENT = [
+  { id: 'delivery' as const, label: 'Delivery', detail: '05:30–07:30 to your drop-off point · free over 20 meals' },
+  { id: 'pickup' as const, label: 'Pick up at Hub Sakai', detail: '05:00–06:00 · bring an insulated box' },
+]
+
+export const PAYMENTS = [
+  { id: 'card' as const, label: 'Company card •••• 4242', detail: 'Held now, charged at 22:00 only if we can cook it' },
+  { id: 'invoice' as const, label: 'Monthly invoice', detail: 'For registered companies · billed at month end' },
+]

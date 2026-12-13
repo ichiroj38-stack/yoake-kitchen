@@ -6,6 +6,7 @@ import {
   INCINERATION_YEN_PER_KG,
   STORES,
   catalogFor,
+  expiryFor,
   templateEntries,
   type CatalogItem,
   type Category,
@@ -25,6 +26,7 @@ interface DraftLine {
   qty: number
   kg: number
   expiry: string
+  expirySource: 'label' | 'manual'
   photo?: string
 }
 
@@ -48,6 +50,7 @@ function fromTemplate(storeId: string): DraftLine[] {
       qty: entry.preKg,
       kg: entry.preKg,
       expiry: entry.expiry,
+      expirySource: 'label' as const,
     }
   })
 }
@@ -125,6 +128,7 @@ export function StoreView() {
         expiry: prev && prev.expiry < line.expiry ? prev.expiry : line.expiry,
         sku: prev ? `${item.code}-MIX` : `${item.code}-${line.varietyCode}`,
         photo: line.photo ?? prev?.photo,
+        expirySource: prev?.expirySource === 'manual' ? 'manual' : line.expirySource,
       })
     }
     const entries = [...merged.values()]
@@ -229,6 +233,7 @@ export function StoreView() {
                 <ItemEditor
                   key={`${storeId}-${open}`}
                   item={catalogFor(open)}
+                  storeId={storeId}
                   onAdd={(line) => {
                     setDraft((current) => [...current.filter((row) => row.key !== line.key), line])
                     setOpen(null)
@@ -325,11 +330,13 @@ export function StoreView() {
   )
 }
 
-function ItemEditor({ item, onAdd }: { item: CatalogItem; onAdd: (line: DraftLine) => void }) {
+function ItemEditor({ item, storeId, onAdd }: { item: CatalogItem; storeId: string; onAdd: (line: DraftLine) => void }) {
   const [variety, setVariety] = useState(item.varieties[0])
   const [unitId, setUnitId] = useState(item.units[1]?.id ?? 'kg')
   const [qty, setQty] = useState(1)
   const [expiry, setExpiry] = useState(COOKING_DATE)
+  const [expirySource, setExpirySource] = useState<'label' | 'manual'>('manual')
+  const [scanning, setScanning] = useState(false)
   const [photo, setPhoto] = useState<string | undefined>()
   const [photoError, setPhotoError] = useState<string | null>(null)
   const unit = item.units.find((u) => u.id === unitId) ?? item.units[0]
@@ -409,12 +416,31 @@ function ItemEditor({ item, onAdd }: { item: CatalogItem; onAdd: (line: DraftLin
       </div>
 
       <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Use by</p>
+      <button
+        type="button"
+        onClick={() => {
+          setScanning(true)
+          setTimeout(() => {
+            setExpiry(expiryFor(storeId, item.group))
+            setExpirySource('label')
+            setScanning(false)
+          }, 700)
+        }}
+        className="mt-1 flex w-full items-center justify-between rounded-xl bg-night px-3 py-2.5 text-sm font-semibold text-cream"
+      >
+        <span>{scanning ? 'Reading the label…' : expirySource === 'label' ? `✓ Label read: use by ${formatDate(expiry)}` : 'Scan the shelf label barcode'}</span>
+        <span aria-hidden>▦</span>
+      </button>
+      <p className="mt-1 text-[11px] text-muted">The date comes from the store's own label data, not from typing. Or pick by hand:</p>
       <div className="mt-1 flex flex-wrap gap-2">
         {EXPIRY_CHOICES.map((choice) => (
           <button
             key={choice.iso}
             type="button"
-            onClick={() => setExpiry(choice.iso)}
+            onClick={() => {
+              setExpiry(choice.iso)
+              setExpirySource('manual')
+            }}
             className={`rounded-full px-3 py-1.5 text-sm ${expiry === choice.iso ? 'bg-night text-cream' : 'bg-paper'}`}
           >
             {choice.label}
@@ -462,6 +488,7 @@ function ItemEditor({ item, onAdd }: { item: CatalogItem; onAdd: (line: DraftLin
             qty,
             kg,
             expiry,
+            expirySource,
             photo,
           })
         }
@@ -495,7 +522,12 @@ function LotCard({ lot }: { lot: SurplusLot }) {
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{lot.itemName}</p>
           <p className="text-xs text-muted">
-            {lot.sku ?? item.code} · use by {formatDate(lot.expiry)}
+            {lot.sku ?? item.code} · use by {formatDate(lot.expiry)}{' '}
+            {lot.expirySource === 'manual' ? (
+              <span className="text-persimmon">· typed, kitchen will check</span>
+            ) : (
+              <span className="text-matcha">· from label ✓</span>
+            )}
           </p>
         </div>
         <p className="font-display text-xl">{formatKg(lot.preKg)} kg</p>
