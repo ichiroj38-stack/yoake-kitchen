@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { DEMO } from '../demo'
 import { impactStats } from '../engine'
 import { formatKg, formatYen } from '../format'
-import { useApp } from '../store'
+import { isHost, useApp } from '../store'
 import { MILESTONES, dayOf, fmtMinute } from '../time'
 import { ACCENT, useDemoStep, useNow } from './AppShell'
 
@@ -69,6 +69,8 @@ export function Showcase() {
               <p className="font-display text-4xl leading-none tabular-nums">{fmtMinute(now)}</p>
               <p className="text-xs text-cream/60">{dayOf(now)}</p>
             </div>
+            {isHost ? (
+            <>
             <div className="flex gap-1 rounded-full bg-white/10 p-1">
               {SPEEDS.map((s) => (
                 <button
@@ -85,9 +87,19 @@ export function Showcase() {
             <button type="button" disabled={demoRunning} onClick={() => void runDemo()} className="rounded-full bg-persimmon px-4 py-2 text-sm font-semibold disabled:opacity-60">
               {demoRunning ? 'Demo running' : 'Run demo'}
             </button>
-            <button type="button" onClick={reset} className="rounded-full border border-white/25 px-4 py-2 text-sm font-semibold">
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm('Reset the shared night for everyone? All orders and registrations will be cleared.')) reset()
+              }}
+              className="rounded-full border border-white/25 px-4 py-2 text-sm font-semibold"
+            >
               Reset
             </button>
+            </>
+            ) : (
+              <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs text-cream/70">Watching live · the presenter runs the clock</span>
+            )}
           </div>
         </div>
 
@@ -102,10 +114,10 @@ export function Showcase() {
                 <button
                   key={m.minute}
                   type="button"
-                  disabled={demoRunning || passed}
+                  disabled={!isHost || demoRunning || passed}
                   onClick={() => setTime(m.minute)}
-                  title={passed ? 'Already passed' : `Jump to ${m.short}`}
-                  className={`text-left text-[11px] leading-tight ${passed ? 'text-cream' : 'text-cream/50 hover:text-cream'}`}
+                  title={passed ? 'Already passed' : isHost ? `Jump to ${m.short}` : m.short}
+                  className={`text-left text-[11px] leading-tight ${passed ? 'text-cream' : isHost ? 'text-cream/50 hover:text-cream' : 'text-cream/50'}`}
                 >
                   <span className="font-semibold tabular-nums">{m.short}</span>
                   <br />
