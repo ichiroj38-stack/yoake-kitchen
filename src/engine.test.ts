@@ -128,7 +128,7 @@ assert.equal(cutoff.temps?.every((reading) => !tempIsHigh(reading.celsius) && re
 assert.ok(impactStats(cutoff).recyclerKg > 0)
 assert.equal(kitchenPlan(cutoff).length, 3)
 
-const delivered = engineAfter(14)
+const delivered = engineAfter(DEMO.length - 1)
 assert.equal(
   delivered.orders.every((order) => order.status === 'delivered'),
   true,

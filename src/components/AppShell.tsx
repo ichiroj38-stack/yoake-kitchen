@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { DEMO } from '../demo'
 import { isJudge, useApp } from '../store'
 import { countdownFor, dayOf, fmtLeft, fmtMinute, nowMinute } from '../time'
 import type { Role } from '../types'
@@ -16,7 +17,14 @@ export function useNow() {
   return nowMinute(engine)
 }
 
-const ACCENT: Record<Role, string> = {
+/** The scripted demo step currently on screen, or null outside the demo. */
+export function useDemoStep() {
+  const running = useApp((state) => state.demoRunning)
+  const index = useApp((state) => state.demoIndex)
+  return running && index > 0 ? DEMO[index - 1] : null
+}
+
+export const ACCENT: Record<Role, string> = {
   store: '#215c43',
   buyer: '#e15b2a',
   kitchen: '#141c2b',
@@ -46,13 +54,16 @@ export function AppShell({
   const syncNote = useApp((state) => state.syncNote)
   const countdown = countdownFor(role, now)
   const driveClock = useApp((state) => state.driveClock)
+  const step = useDemoStep()
+  const demoIndex = useApp((state) => state.demoIndex)
+  const tap = embedded && step && step.role === role ? step.action : undefined
   // Opened on its own (not inside the presenter page), a store or kitchen app keeps the night moving.
   useEffect(() => {
     if (!embedded && !isJudge) driveClock()
   }, [Math.floor(now), driveClock])
 
   return (
-    <div className={`mx-auto flex min-h-dvh max-w-[440px] flex-col bg-cream ${embedded ? '' : 'sm:my-4 sm:min-h-[calc(100dvh-2rem)] sm:overflow-hidden sm:rounded-[28px] sm:shadow-xl'}`}>
+    <div className={`relative mx-auto flex min-h-dvh max-w-[440px] flex-col bg-cream ${embedded ? '' : 'sm:my-4 sm:min-h-[calc(100dvh-2rem)] sm:overflow-hidden sm:rounded-[28px] sm:shadow-xl'}`}>
       <header className="sticky top-0 z-30 px-4 pb-3 pt-3 text-white" style={{ background: ACCENT[role] }}>
         <div className="flex items-center justify-between">
           <p className="text-sm font-semibold">{appName}</p>
@@ -77,6 +88,12 @@ export function AppShell({
         {syncNote && <p className="mt-2 text-xs text-gold">{syncNote}</p>}
       </header>
       <main className="flex-1 px-4 pb-24 pt-4">{children}</main>
+      {tap && (
+        <div key={demoIndex} className="tap-bubble pointer-events-none fixed inset-x-3 bottom-20 z-50 flex items-center gap-3 rounded-2xl bg-ink/95 px-4 py-3 text-white shadow-2xl">
+          <span className="tap-dot relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/15 text-lg">👆</span>
+          <span className="text-[15px] font-semibold leading-snug">{tap}</span>
+        </div>
+      )}
       {tabs && (
         <nav className="sticky bottom-0 z-30 grid border-t border-line bg-paper" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
           {tabs.map((tab) => (

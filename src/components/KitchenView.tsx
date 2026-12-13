@@ -5,13 +5,19 @@ import { impactStats } from '../engine'
 import { formatGrams, formatKg } from '../format'
 import { useApp } from '../store'
 import type { Group } from '../types'
-import { AppShell, useNow } from './AppShell'
+import { useEffect } from 'react'
+import { AppShell, embedded, useDemoStep, useNow } from './AppShell'
 
 /** Kitchen app: watches orders come in, then turns them into a pick list and cooking plan. */
 export function KitchenView() {
   const engine = useApp((state) => state.engine)
   const now = useNow()
-  const [tab, setTab] = useState<'orders' | 'prep' | 'checkin' | 'dispatch'>('orders')
+  const [tab, setTab] = useState<'plan' | 'prep' | 'checkin' | 'dispatch'>('plan')
+  const demoStep = useDemoStep()
+  useEffect(() => {
+    if (embedded && demoStep?.role === 'kitchen' && demoStep.kitchenTab) setTab(demoStep.kitchenTab)
+    else if (embedded && demoStep && demoStep.role !== 'kitchen' && !engine.cutOffApplied) setTab('plan')
+  }, [demoStep])
   const active = engine.orders.filter((order) => order.status !== 'cancelled')
   const locked = engine.cutOffApplied
   const totalMeals = active.reduce((sum, order) => sum + order.meals, 0)
@@ -41,13 +47,13 @@ export function KitchenView() {
       role="kitchen"
       appName="Yoake Kitchen · Hub Sakai"
       tabs={[
-        { id: 'orders', label: 'Orders', icon: '🧾', badge: active.length },
-        { id: 'prep', label: 'Pickup & prep', icon: '🔪' },
+        { id: 'plan', label: 'Plan', icon: '🧾', badge: active.length },
+        { id: 'prep', label: 'Stores', icon: '🏪' },
         { id: 'checkin', label: 'Check-in', icon: '⚖️' },
         { id: 'dispatch', label: 'Dispatch', icon: '🚐' },
       ]}
       active={tab}
-      onTab={(id) => setTab(id as 'orders' | 'prep' | 'checkin' | 'dispatch')}
+      onTab={(id) => setTab(id as 'plan' | 'prep' | 'checkin' | 'dispatch')}
     >
       <div className="mb-3 grid grid-cols-2 gap-2">
         <div className="rounded-2xl bg-paper p-3 shadow-sm">
@@ -64,8 +70,10 @@ export function KitchenView() {
         </div>
       </div>
 
-      {tab === 'orders' && (
+      {tab === 'plan' && (
         <div className="space-y-2">
+          <ProductionPlan now={now} locked={locked} totalMeals={totalMeals} batches={byRecipe.map((row) => ({ name: row.recipe.shortName, meals: row.meals }))} />
+          {byRecipe.length > 0 && <p className="pt-2 text-sm font-bold">Orders by dish</p>}
           {byRecipe.length === 0 && <p className="text-sm text-muted">No orders yet. They appear here the moment a buyer checks out.</p>}
           {byRecipe.map(({ recipe, meals, orders }) => (
             <article key={`${recipe.id}-${meals}`} className="rise rounded-2xl bg-paper p-3 shadow-sm">
@@ -186,6 +194,47 @@ export function KitchenView() {
         </div>
       )}
     </AppShell>
+  )
+}
+
+const CAPACITY = 240
+
+/** Tonight's production run: capacity, and a station timeline the kitchen works through. */
+function ProductionPlan({ now, locked, totalMeals, batches }: { now: number; locked: boolean; totalMeals: number; batches: { name: string; meals: number }[] }) {
+  const rows: [number, string, string][] = [
+    [1380, '23:00', 'Crates arrive · weigh and check labels'],
+    [1410, '23:30', 'Wash and cut · 2 prep cooks'],
+    ...batches.slice(0, 3).map((batch, index): [number, string, string] => [1470 + index * 60, `0${index}:30`, `Cook batch ${index + 1} · ${batch.name} × ${batch.meals}`]),
+    [1650, '03:30', 'Blast chill to ≤10°C within 90 min'],
+    [1710, '04:30', 'Pack per buyer · allergen and use-by labels'],
+    [1770, '05:30', 'Cold van leaves'],
+  ]
+  const usage = Math.min(1, totalMeals / CAPACITY)
+  return (
+    <div className="rounded-2xl bg-paper p-3 shadow-sm">
+      <div className="flex items-baseline justify-between">
+        <p className="text-sm font-bold">{locked ? 'Tonight’s production run' : 'Draft run · final at 22:00'}</p>
+        <p className="text-xs text-muted tabular-nums">
+          {totalMeals}/{CAPACITY} meals · 3 cooks
+        </p>
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
+        <div className="h-full rounded-full bg-matcha transition-all" style={{ width: `${usage * 100}%` }} />
+      </div>
+      <ol className="mt-3 space-y-0">
+        {rows.map(([start, time, label], index) => {
+          const end = rows[index + 1]?.[0] ?? start + 60
+          const state = now >= end ? 'done' : now >= start ? 'now' : 'next'
+          return (
+            <li key={label} className="flex items-center gap-3 py-1 text-[13px]">
+              <span className="w-10 shrink-0 tabular-nums text-muted">{time}</span>
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${state === 'done' ? 'bg-matcha' : state === 'now' ? 'live-dot bg-persimmon' : 'bg-line'}`} />
+              <span className={state === 'now' ? 'font-semibold' : state === 'done' ? 'text-muted line-through' : ''}>{label}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
   )
 }
 

@@ -108,3 +108,8 @@ body {
     box-shadow: none !important;
   }
 }
+
+@keyframes tap-in { 0% { opacity: 0; transform: translateY(16px) scale(.96) } 12% { opacity: 1; transform: none } 85% { opacity: 1 } 100% { opacity: 0 } }
+.tap-bubble { animation: tap-in 4.2s ease-out forwards; }
+@keyframes tap-ring { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.55) } 100% { box-shadow: 0 0 0 14px rgba(255,255,255,0) } }
+.tap-dot { animation: tap-ring 1s ease-out 3; }

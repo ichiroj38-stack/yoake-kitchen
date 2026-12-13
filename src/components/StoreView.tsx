@@ -18,7 +18,7 @@ import { canRegister, forecastCopy, sellableGrams, storeRegisteredKg } from '../
 import { formatDate, formatKg, formatYen } from '../format'
 import { fmtMinute } from '../time'
 import { useApp } from '../store'
-import { AppShell, embedded, useNow } from './AppShell'
+import { AppShell, embedded, useNow, useDemoStep } from './AppShell'
 import type { Group, Handover, RegisterInput, SurplusLot } from '../types'
 
 interface DraftLine {
@@ -89,6 +89,10 @@ export function StoreView() {
   const demoRunning = useApp((state) => state.demoRunning)
   const registerMany = useApp((state) => state.registerMany)
   const [tab, setTab] = useState<'add' | 'sent'>('add')
+  const demoStep = useDemoStep()
+  useEffect(() => {
+    if (embedded && demoStep?.role === 'store') setTab(demoStep.storeTab ?? 'add')
+  }, [demoStep])
   const [category, setCategory] = useState<Category | 'all'>('all')
   const [open, setOpen] = useState<Group | null>(null)
   const [draft, setDraft] = useState<DraftLine[]>([])

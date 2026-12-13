@@ -4,14 +4,13 @@ import { impactStats } from '../engine'
 import { formatKg, formatYen } from '../format'
 import { useApp } from '../store'
 import { MILESTONES, dayOf, fmtMinute } from '../time'
-import { useNow } from './AppShell'
+import { ACCENT, useDemoStep, useNow } from './AppShell'
 
 const PHONES = [
-  { src: '/store?embed', title: 'Store app', who: 'Store staff register surplus' },
-  { src: '/order?embed', title: 'Buyer app', who: 'Teams order tomorrow’s breakfast' },
-  { src: '/kitchen?embed', title: 'Kitchen app', who: 'Hub kitchen cooks overnight' },
-  { src: '/driver?embed', title: 'Driver app', who: 'Collects at night, delivers at dawn' },
-]
+  { role: 'store', src: '/store?embed', title: 'Store app', who: 'Yamabuki store staff · 16:00–21:00', ja: '店舗：余りを登録' },
+  { role: 'buyer', src: '/order?embed', title: 'Buyer app', who: 'Factories, clubs, dorms · 17:00–22:00', ja: '法人：朝食を注文' },
+  { role: 'kitchen', src: '/kitchen?embed', title: 'Kitchen app', who: 'Hub kitchen · 22:00–05:30', ja: '厨房：作って届ける' },
+] as const
 
 const SPEEDS = [
   { label: 'Pause', speed: 0 },
@@ -36,11 +35,13 @@ export function Showcase() {
   const speed = engine.timeline?.speed ?? 0
   const stats = impactStats(engine)
   const [scale, setScale] = useState(0.8)
+  const step = useDemoStep()
+  const demoIndex = useApp((state) => state.demoIndex)
 
   useEffect(() => {
     const fit = () => {
-      const byHeight = (window.innerHeight - 290) / PHONE_H
-      const byWidth = (window.innerWidth - 100) / (PHONE_W * 4 + 60)
+      const byHeight = (window.innerHeight - 400) / PHONE_H
+      const byWidth = (window.innerWidth - 120) / (PHONE_W * 3 + 120)
       setScale(Math.max(0.45, Math.min(1, byHeight, byWidth)))
     }
     fit()
@@ -61,7 +62,7 @@ export function Showcase() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="font-display text-2xl">Yoake Kitchen</h1>
-            <p className="text-sm text-cream/70">Tonight's supermarket surplus becomes tomorrow's breakfast — four apps, one live night.</p>
+            <p className="text-sm text-cream/70">Tonight's supermarket surplus becomes tomorrow's breakfast — three apps, one live night.</p>
           </div>
           <div className="flex items-end gap-4">
             <div className="text-right">
@@ -114,50 +115,68 @@ export function Showcase() {
             })}
           </div>
         </div>
+
+      <div className="mt-3 flex flex-wrap justify-center gap-10 text-center">
+          {[
+            ['Meals sold', String(stats.mealsSold)],
+            ['Sales', formatYen(stats.grossYen)],
+            ['To Yamabuki (73%)', formatYen(stats.yamabukiYen)],
+            ['Surplus registered', `${formatKg(stats.kgRescued)} kg`],
+            ['Incineration avoided', formatYen(stats.incinerationYen)],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <p className="font-display text-xl tabular-nums">{value}</p>
+              <p className="text-[11px] text-cream/60">{label}</p>
+            </div>
+          ))}
+        </div>
       </header>
 
-      <main className="mx-auto mt-4 flex max-w-[1700px] justify-center gap-4 px-4">
-        {PHONES.map((phone) => (
-          <figure key={phone.src} className="flex flex-col items-center">
-            <figcaption className="mb-2 text-center">
-              <p className="text-sm font-semibold">{phone.title}</p>
-              <p className="text-[11px] text-cream/60">{phone.who}</p>
-            </figcaption>
-            <div
-              className="overflow-hidden rounded-[32px] border-[6px] border-black bg-black shadow-2xl"
-              style={{ width: PHONE_W * scale + 12, height: PHONE_H * scale + 12 }}
-            >
-              <iframe
-                title={phone.title}
-                src={phone.src}
-                style={{ width: PHONE_W, height: PHONE_H, transform: `scale(${scale})`, transformOrigin: 'top left', border: 0 }}
-              />
-            </div>
-          </figure>
-        ))}
+      <main className="mx-auto mt-3 flex max-w-[1500px] justify-center gap-10 px-4 pb-24">
+        {PHONES.map((phone) => {
+          const activeNow = !step || step.role === 'impact' || step.role === phone.role
+          const acting = step?.role === phone.role
+          return (
+            <figure key={phone.src} className={`flex flex-col items-center transition-all duration-500 ${activeNow ? '' : 'scale-[0.97] opacity-45'}`}>
+              <figcaption className="mb-2 flex items-center gap-2 text-center">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: ACCENT[phone.role] === '#141c2b' ? '#8fa3c7' : ACCENT[phone.role] }} />
+                <span>
+                  <span className="block text-sm font-semibold">
+                    {phone.title} <span className="font-normal text-cream/60">· {phone.ja}</span>
+                  </span>
+                  <span className="block text-[11px] text-cream/60">{phone.who}</span>
+                </span>
+              </figcaption>
+              <div
+                className={`overflow-hidden rounded-[34px] border-[6px] bg-black shadow-2xl transition-all duration-500 ${acting ? 'border-cream' : 'border-black'}`}
+                style={{ width: PHONE_W * scale + 12, height: PHONE_H * scale + 12, boxShadow: acting ? '0 0 0 4px rgba(225,91,42,.6), 0 25px 60px rgba(0,0,0,.6)' : undefined }}
+              >
+                <iframe
+                  title={phone.title}
+                  src={phone.src}
+                  style={{ width: PHONE_W, height: PHONE_H, transform: `scale(${scale})`, transformOrigin: 'top left', border: 0 }}
+                />
+              </div>
+            </figure>
+          )
+        })}
       </main>
 
-      <footer className="mx-auto mt-4 flex max-w-[1300px] flex-wrap justify-center gap-8 px-6 pb-24 text-center">
-        {[
-          ['Meals sold', String(stats.mealsSold)],
-          ['Sales', formatYen(stats.grossYen)],
-          ['To Yamabuki (73%)', formatYen(stats.yamabukiYen)],
-          ['Surplus registered', `${formatKg(stats.kgRescued)} kg`],
-          ['Incineration avoided', formatYen(stats.incinerationYen)],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <p className="font-display text-2xl tabular-nums">{value}</p>
-            <p className="text-[11px] text-cream/60">{label}</p>
-          </div>
-        ))}
-      </footer>
 
       {caption && (
-        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-black/80" aria-live="polite">
+        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-black/90" aria-live="polite">
           <div className="h-1 bg-white/10">
-            <div className="h-full bg-persimmon transition-all" style={{ width: `${Math.min(100, (useApp.getState().demoIndex / DEMO.length) * 100)}%` }} />
+            <div className="h-full bg-persimmon transition-all" style={{ width: `${Math.min(100, (demoIndex / DEMO.length) * 100)}%` }} />
           </div>
-          <p className="mx-auto max-w-[1300px] px-6 py-3 text-lg">{caption}</p>
+          <div key={demoIndex} className="rise mx-auto flex max-w-[1400px] items-center gap-5 px-6 py-3">
+            <span className="shrink-0 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tabular-nums text-cream/80">
+              {demoIndex}/{DEMO.length}
+            </span>
+            <div>
+              <p className="text-xl font-semibold leading-snug">{step?.ja ?? caption}</p>
+              {step && <p className="text-sm text-cream/70">{caption}</p>}
+            </div>
+          </div>
         </div>
       )}
     </div>

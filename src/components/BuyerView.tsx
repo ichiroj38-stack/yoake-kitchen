@@ -14,7 +14,7 @@ import { availableGrams, canOrder, cardStatus, rawMeals, shownMeals } from '../e
 import { formatGrams, formatYen } from '../format'
 import { useApp } from '../store'
 import type { EngineState, Recipe } from '../types'
-import { AppShell, embedded } from './AppShell'
+import { AppShell, embedded, useDemoStep } from './AppShell'
 import { deliveryCode } from '../routes'
 
 function missingFor(engine: EngineState, recipe: Recipe) {
@@ -43,6 +43,15 @@ export function BuyerView() {
   const buyerId = useApp((state) => state.selectedBuyerId)
   const setSelectedBuyer = useApp((state) => state.setSelectedBuyer)
   const panel = useApp((state) => state.buyerPanel)
+  const demoStep = useDemoStep()
+  useEffect(() => {
+    if (!embedded || demoStep?.role !== 'buyer') return
+    useApp.setState((state) => ({
+      buyerPanel: demoStep.buyerPanel ?? 'menu',
+      selectedBuyerId: demoStep.buyerId ?? state.selectedBuyerId,
+      cart: demoStep.cart ?? [],
+    }))
+  }, [demoStep])
   const setBuyerPanel = useApp((state) => state.setBuyerPanel)
   const cart = useApp((state) => state.cart)
   const demoRunning = useApp((state) => state.demoRunning)
