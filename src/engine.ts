@@ -156,6 +156,20 @@ export function rawMeals(state: EngineState, recipeId: string) {
   return min
 }
 
+/** Meals of one dish still makeable once the other dishes already in this buyer's cart take their shared ingredients. */
+export function rawMealsWithCart(state: EngineState, recipeId: string, cart: { recipeId: string; meals: number }[]) {
+  const recipe = recipeById(recipeId)
+  if (!recipe || recipe.needs.length === 0) return 0
+  let min = Infinity
+  for (const need of recipe.needs) {
+    const taken = cart
+      .filter((line) => line.recipeId !== recipeId)
+      .reduce((sum, line) => sum + line.meals * (recipeById(line.recipeId)?.needs.find((n) => n.group === need.group)?.grams ?? 0), 0)
+    min = Math.min(min, Math.floor((availableGrams(state, need.group) - taken) / need.grams))
+  }
+  return Number.isFinite(min) ? Math.max(0, min) : 0
+}
+
 export function shownMeals(raw: number) {
   if (raw < 10) return 0
   return Math.floor(raw / 10) * 10

@@ -12,7 +12,7 @@ import {
   recipeById,
   type MenuCategory,
 } from '../data'
-import { availableGrams, canOrder, cardStatus, rawMeals, shownMeals } from '../engine'
+import { availableGrams, canOrder, cardStatus, rawMeals, rawMealsWithCart, shownMeals } from '../engine'
 import { formatGrams, formatYen } from '../format'
 import { useApp } from '../store'
 import type { EngineState, Recipe } from '../types'
@@ -117,8 +117,10 @@ function Menu() {
   const open = canOrder(engine)
   const latest = engine.feed[0]
   const dishes = RECIPES.map((recipe) => {
-    const shown = shownMeals(rawMeals(engine, recipe.id))
-    return { recipe, shown, status: cardStatus(engine, recipe.id, shown) }
+    const base = shownMeals(rawMeals(engine, recipe.id))
+    const inCart = cart.find((line) => line.recipeId === recipe.id)?.meals ?? 0
+    const shown = Math.max(0, shownMeals(rawMealsWithCart(engine, recipe.id, cart)) - inCart)
+    return { recipe, shown, inCart, status: cardStatus(engine, recipe.id, base) }
   })
   const listed = dishes.filter((d) => category === 'all' || DISH_INFO[d.recipe.id]?.category === category)
   const ready = engine.cutOffApplied ? [] : listed.filter((d) => d.status === 'open')
@@ -157,7 +159,7 @@ function Menu() {
         </p>
       )}
       <div className="mt-3 grid grid-cols-2 gap-3">
-        {ready.map(({ recipe, shown }) => (
+        {ready.map(({ recipe, shown, inCart }) => (
           <button
             key={recipe.id}
             type="button"
@@ -172,7 +174,7 @@ function Menu() {
                 className="meal-pop absolute bottom-2 left-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold shadow"
                 data-testid={`meals-${recipe.id}`}
               >
-                {shown} left
+                {shown} left{inCart > 0 && ` · ${inCart} in cart`}
               </span>
               {engine.highlightIds.includes(recipe.id) && (
                 <span className="absolute left-2 top-2 rounded-full bg-[#06c167] px-2 py-0.5 text-[10px] font-bold text-white">NEW</span>
@@ -233,7 +235,9 @@ function DishSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const addToCart = useApp((state) => state.addToCart)
   const formError = useApp((state) => state.formError)
   const recipe = recipeById(id)
-  const shown = shownMeals(rawMeals(engine, id))
+  const cart = useApp((state) => state.cart)
+  const inCart = cart.find((line) => line.recipeId === id)?.meals ?? 0
+  const shown = Math.max(0, shownMeals(rawMealsWithCart(engine, id, cart)) - inCart)
   const [meals, setMeals] = useState(10)
   const open = canOrder(engine)
   if (!recipe) return null
@@ -358,7 +362,7 @@ function Cart() {
         <ul className="mt-1 divide-y divide-line">
           {cart.map((line) => {
             const recipe = recipeById(line.recipeId)
-            const shown = shownMeals(rawMeals(engine, line.recipeId))
+            const shown = shownMeals(rawMealsWithCart(engine, line.recipeId, cart))
             if (!recipe) return null
             return (
               <li key={line.recipeId} className="flex items-center gap-3 py-2">
